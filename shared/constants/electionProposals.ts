@@ -1,11 +1,24 @@
-/** Route of CREUP's proposals for the 2026 general election (the page under `app/pages/politica/`). */
-export const ELECTION_PROPOSALS_PATH = '/politica/elecciones-generales-2026'
+/**
+ * Route of CREUP's proposals for the 29 November 2026 general election. An archived document since
+ * the election, so it lives under the policy archive (`app/pages/politica/archivo/`).
+ */
+export const ELECTION_PROPOSALS_PATH = '/politica/archivo/elecciones-generales-29-noviembre-2026'
+
+/** Where the page lived while the campaign ran. `nuxt.config.ts` redirects it (301) per locale. */
+export const ELECTION_PROPOSALS_FORMER_PATH = '/politica/elecciones-generales-2026'
+
+/** Date of the election the document was presented for (`YYYY-MM-DD`). */
+export const ELECTION_PROPOSALS_ELECTION_DATE = '2026-11-29'
 
 /**
- * The page's share image (1200×630). A static file in `public/politica/`, not under `/og`, which
- * is an admin upload base stripped from the build.
+ * The page's share image (1200×630). A static file in `public/politica/archivo/`, not under `/og`,
+ * which is an admin upload base stripped from the build.
  */
 export const ELECTION_PROPOSALS_SHARE_IMAGE_PATH =
+  '/politica/archivo/elecciones-generales-29-noviembre-2026-compartir.jpg'
+
+/** The share image's former URL, cached by the networks the page was shared on. Redirected too. */
+export const ELECTION_PROPOSALS_FORMER_SHARE_IMAGE_PATH =
   '/politica/elecciones-generales-2026-compartir.jpg'
 
 export interface ElectionProposalsSection {

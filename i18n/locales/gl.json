@@ -12,11 +12,11 @@
     },
     "policy": {
       "rights": "Os teus dereitos",
-      "elections": "Eleccións Xerais 2026",
       "label": "Política Universitaria",
       "positions": "Posicionamentos",
       "resolutions": "Resolucións",
-      "reports": "Informes Executivos"
+      "reports": "Informes Executivos",
+      "archive": "Arquivo"
     },
     "events": {
       "generalAssemblies": "Asembleas Xerais",
@@ -380,10 +380,15 @@
     "title": "A universidade que merecemos",
     "seoTitle": "Propostas de CREUP para as Eleccións Xerais 2026",
     "description": "As propostas do estudantado das universidades públicas para as Eleccións Xerais 2026: financiamento, bolsas, vivenda, prácticas, mobilidade, ciencia, gobernanza, calidade e sustentabilidade.",
-    "eyebrow": "Eleccións Xerais 2026",
-    "lead": "O que CREUP lles pide a todas as formacións políticas para que a universidade pública estea nos seus programas electorais: máis financiamento, bolsas suficientes, vivenda accesible, prácticas con garantías, máis ciencia e máis calidade.",
+    "eyebrow": "Eleccións Xerais · 29 de novembro de 2026",
+    "lead": "O que CREUP lles pediu a todas as formacións políticas para que a universidade pública estivese nos seus programas electorais: máis financiamento, bolsas suficientes, vivenda accesible, prácticas con garantías, máis ciencia e máis calidade.",
     "ctaProposals": "Ver as propostas",
     "ctaContact": "Contactar con CREUP",
+    "archivedNotice": {
+      "title": "Documento de arquivo",
+      "description": "CREUP presentoulles estas propostas ás formacións políticas ante as Eleccións Xerais do 29 de novembro de 2026. Mantémolas publicadas como referencia para a lexislatura.",
+      "cta": "Ver o arquivo"
+    },
     "stats": {
       "proposals": "propostas",
       "sections": "bloques"
@@ -396,8 +401,8 @@
     "backToIndex": "Volver aos bloques",
     "closing": {
       "title": "Investir na universidade pública é investir no futuro",
-      "contactTitle": "Formas parte dunha formación política?",
-      "contactDescription": "Poñemos á túa disposición a nosa interlocución para desenvolver, contrastar e mellorar estas propostas.",
+      "contactTitle": "Formas parte dun grupo parlamentario ou do Goberno?",
+      "contactDescription": "Durante a lexislatura poñemos á túa disposición a nosa interlocución para desenvolver, contrastar e levar á práctica estas propostas.",
       "cta": "Falar con CREUP"
     }
   },
@@ -618,6 +623,19 @@
       "description": "Os informes executivos realízanse en relación a unha normativa onde se indican os mínimos que debe conter, ou as modificacións que dende CREUP se queren realizar.",
       "loadError": "Non se puideron cargar os informes executivos neste momento.",
       "empty": "Non hai informes executivos dispoñibles."
+    }
+  },
+  "policyArchive": {
+    "seoTitle": "Arquivo de Política Universitaria",
+    "title": "Arquivo",
+    "description": "Documentos e campañas de CREUP que xa cumpriron o seu momento e que conservamos publicados como referencia.",
+    "viewDocument": "Ver documento",
+    "entries": {
+      "generalElection2026": {
+        "label": "Eleccións Xerais 2026",
+        "title": "A universidade que merecemos",
+        "description": "As propostas que CREUP lles presentou ás formacións políticas ante as Eleccións Xerais: financiamento, bolsas, igualdade, vivenda, prácticas, mobilidade, ciencia, gobernanza, calidade e sustentabilidade."
+      }
     }
   },
   "regulations": {

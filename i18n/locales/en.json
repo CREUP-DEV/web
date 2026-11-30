@@ -12,11 +12,11 @@
     },
     "policy": {
       "rights": "Your rights",
-      "elections": "2026 General Election",
       "label": "University Policy",
       "positions": "Positions",
       "resolutions": "Resolutions",
-      "reports": "Executive Reports"
+      "reports": "Executive Reports",
+      "archive": "Archive"
     },
     "events": {
       "generalAssemblies": "General Assemblies",
@@ -380,10 +380,15 @@
     "title": "The university we deserve",
     "seoTitle": "CREUP's proposals for the 2026 General Election",
     "description": "Public university students' proposals for the 2026 General Election: funding, scholarships, housing, internships, mobility, science, governance, quality and sustainability.",
-    "eyebrow": "2026 General Election",
-    "lead": "What CREUP is asking of all political parties so that the public university is in their election manifestos: more funding, adequate scholarships, affordable housing, internships with guarantees, more science and more quality.",
+    "eyebrow": "General Election · 29 November 2026",
+    "lead": "What CREUP asked of all political parties so that the public university would be in their election manifestos: more funding, adequate scholarships, affordable housing, internships with guarantees, more science and more quality.",
     "ctaProposals": "See the proposals",
     "ctaContact": "Contact CREUP",
+    "archivedNotice": {
+      "title": "Archived document",
+      "description": "CREUP presented these proposals to the political parties ahead of the general election of 29 November 2026. We keep them published as a reference for the legislature.",
+      "cta": "View the archive"
+    },
     "stats": {
       "proposals": "proposals",
       "sections": "blocks"
@@ -396,8 +401,8 @@
     "backToIndex": "Back to the blocks",
     "closing": {
       "title": "Investing in the public university is investing in the future",
-      "contactTitle": "Are you part of a political party?",
-      "contactDescription": "We offer you our dialogue to develop, test and improve these proposals.",
+      "contactTitle": "Are you part of a parliamentary group or the Government?",
+      "contactDescription": "Throughout the legislature we offer you our dialogue to develop, test and put these proposals into practice.",
       "cta": "Talk to CREUP"
     }
   },
@@ -618,6 +623,19 @@
       "description": "Executive reports are prepared in relation to regulations, indicating either the minimum requirements they must include or the amendments CREUP wishes to propose.",
       "loadError": "Executive reports could not be loaded right now.",
       "empty": "No executive reports available."
+    }
+  },
+  "policyArchive": {
+    "seoTitle": "University Policy Archive",
+    "title": "Archive",
+    "description": "CREUP documents and campaigns whose moment has passed, kept published as a reference.",
+    "viewDocument": "View document",
+    "entries": {
+      "generalElection2026": {
+        "label": "2026 General Election",
+        "title": "The university we deserve",
+        "description": "The proposals CREUP presented to the political parties ahead of the general election: funding, scholarships, equality, housing, internships, mobility, science, governance, quality and sustainability."
+      }
     }
   },
   "regulations": {

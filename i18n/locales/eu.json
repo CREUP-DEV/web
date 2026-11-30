@@ -12,11 +12,11 @@
     },
     "policy": {
       "rights": "Zure eskubideak",
-      "elections": "2026ko Hauteskunde Orokorrak",
       "label": "Unibertsitate Politika",
       "positions": "Posizionamenduak",
       "resolutions": "Ebazpenak",
-      "reports": "Txosten Exekutiboak"
+      "reports": "Txosten Exekutiboak",
+      "archive": "Artxiboa"
     },
     "events": {
       "generalAssemblies": "Batzar Orokorrak",
@@ -380,10 +380,15 @@
     "title": "Merezi dugun unibertsitatea",
     "seoTitle": "CREUPen proposamenak 2026ko Hauteskunde Orokorretarako",
     "description": "Unibertsitate publikoetako ikasleriaren proposamenak 2026ko Hauteskunde Orokorretarako: finantzaketa, bekak, etxebizitza, praktikak, mugikortasuna, zientzia, gobernantza, kalitatea eta iraunkortasuna.",
-    "eyebrow": "2026ko Hauteskunde Orokorrak",
-    "lead": "CREUPek alderdi politiko guztiei eskatzen diena, unibertsitate publikoa haien hauteskunde-programetan egon dadin: finantzaketa handiagoa, beka nahikoak, etxebizitza eskuragarria, bermeak dituzten praktikak, zientzia gehiago eta kalitate handiagoa.",
+    "eyebrow": "Hauteskunde Orokorrak · 2026ko azaroaren 29a",
+    "lead": "CREUPek alderdi politiko guztiei eskatu ziena, unibertsitate publikoa haien hauteskunde-programetan egon zedin: finantzaketa handiagoa, beka nahikoak, etxebizitza eskuragarria, bermeak dituzten praktikak, zientzia gehiago eta kalitate handiagoa.",
     "ctaProposals": "Ikusi proposamenak",
     "ctaContact": "Jarri harremanetan CREUPekin",
+    "archivedNotice": {
+      "title": "Artxiboko dokumentua",
+      "description": "CREUPek 2026ko azaroaren 29ko Hauteskunde Orokorren aurrean aurkeztu zizkien proposamen hauek alderdi politikoei. Argitaratuta mantentzen ditugu legegintzaldirako erreferentzia gisa.",
+      "cta": "Ikusi artxiboa"
+    },
     "stats": {
       "proposals": "proposamen",
       "sections": "bloke"
@@ -396,8 +401,8 @@
     "backToIndex": "Itzuli blokeetara",
     "closing": {
       "title": "Unibertsitate publikoan inbertitzea etorkizunean inbertitzea da",
-      "contactTitle": "Alderdi politiko bateko kide zara?",
-      "contactDescription": "Gure solaskidetza eskaintzen dizugu proposamen hauek garatzeko, kontrastatzeko eta hobetzeko.",
+      "contactTitle": "Talde parlamentario bateko edo Gobernuko kide zara?",
+      "contactDescription": "Legegintzaldian zehar gure solaskidetza eskaintzen dizugu proposamen hauek garatzeko, kontrastatzeko eta gauzatzeko.",
       "cta": "Hitz egin CREUPekin"
     }
   },
@@ -618,6 +623,19 @@
       "description": "Txosten exekutiboak araudi baten inguruan egiten dira, eta bertan adierazten dira eduki behar dituen gutxienekoak edo CREUPek egin nahi dituen aldaketak.",
       "loadError": "Ezin izan dira txosten exekutiboak kargatu une honetan.",
       "empty": "Ez dago txosten exekutiborik eskuragarri."
+    }
+  },
+  "policyArchive": {
+    "seoTitle": "Unibertsitate Politikaren artxiboa",
+    "title": "Artxiboa",
+    "description": "Beren unea bete duten CREUPen dokumentuak eta kanpainak, erreferentzia gisa argitaratuta gordetzen ditugunak.",
+    "viewDocument": "Ikusi dokumentua",
+    "entries": {
+      "generalElection2026": {
+        "label": "2026ko Hauteskunde Orokorrak",
+        "title": "Merezi dugun unibertsitatea",
+        "description": "CREUPek Hauteskunde Orokorren aurrean alderdi politikoei aurkeztu zizkien proposamenak: finantzaketa, bekak, berdintasuna, etxebizitza, praktikak, mobilitatea, zientzia, gobernantza, kalitatea eta iraunkortasuna."
+      }
     }
   },
   "regulations": {

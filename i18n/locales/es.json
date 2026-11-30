@@ -12,11 +12,11 @@
     },
     "policy": {
       "rights": "Tus derechos",
-      "elections": "Elecciones Generales 2026",
       "label": "Política Universitaria",
       "positions": "Posicionamientos",
       "resolutions": "Resoluciones",
-      "reports": "Informes Ejecutivos"
+      "reports": "Informes Ejecutivos",
+      "archive": "Archivo"
     },
     "events": {
       "generalAssemblies": "Asambleas Generales",
@@ -380,10 +380,15 @@
     "title": "La universidad que merecemos",
     "seoTitle": "Propuestas de CREUP para las Elecciones Generales 2026",
     "description": "Las propuestas del estudiantado de las universidades públicas para las Elecciones Generales 2026: financiación, becas, vivienda, prácticas, movilidad, ciencia, gobernanza, calidad y sostenibilidad.",
-    "eyebrow": "Elecciones Generales 2026",
-    "lead": "Lo que CREUP pide a todas las formaciones políticas para que la universidad pública esté en sus programas electorales: más financiación, becas suficientes, vivienda asequible, prácticas con garantías, más ciencia y más calidad.",
+    "eyebrow": "Elecciones Generales · 29 de noviembre de 2026",
+    "lead": "Lo que CREUP pidió a todas las formaciones políticas para que la universidad pública estuviera en sus programas electorales: más financiación, becas suficientes, vivienda asequible, prácticas con garantías, más ciencia y más calidad.",
     "ctaProposals": "Ver las propuestas",
     "ctaContact": "Contactar con CREUP",
+    "archivedNotice": {
+      "title": "Documento de archivo",
+      "description": "CREUP presentó estas propuestas a las formaciones políticas ante las Elecciones Generales del 29 de noviembre de 2026. Las mantenemos publicadas como referencia para la legislatura.",
+      "cta": "Ver el archivo"
+    },
     "stats": {
       "proposals": "propuestas",
       "sections": "bloques"
@@ -396,8 +401,8 @@
     "backToIndex": "Volver a los bloques",
     "closing": {
       "title": "Invertir en la universidad pública es invertir en el futuro",
-      "contactTitle": "¿Formas parte de una formación política?",
-      "contactDescription": "Ponemos a tu disposición nuestra interlocución para desarrollar, contrastar y mejorar estas propuestas.",
+      "contactTitle": "¿Formas parte de un grupo parlamentario o del Gobierno?",
+      "contactDescription": "Durante la legislatura ponemos a tu disposición nuestra interlocución para desarrollar, contrastar y llevar a la práctica estas propuestas.",
       "cta": "Hablar con CREUP"
     }
   },
@@ -618,6 +623,19 @@
       "description": "Los informes ejecutivos se realizan en relación a una normativa donde se indican los mínimos que debe contener, o las modificaciones que desde CREUP se quieren realizar.",
       "loadError": "No se han podido cargar los informes ejecutivos en este momento.",
       "empty": "No hay informes ejecutivos disponibles."
+    }
+  },
+  "policyArchive": {
+    "seoTitle": "Archivo de Política Universitaria",
+    "title": "Archivo",
+    "description": "Documentos y campañas de CREUP que ya cumplieron su momento y que conservamos publicados como referencia.",
+    "viewDocument": "Ver documento",
+    "entries": {
+      "generalElection2026": {
+        "label": "Elecciones Generales 2026",
+        "title": "La universidad que merecemos",
+        "description": "Las propuestas que CREUP presentó a las formaciones políticas ante las Elecciones Generales: financiación, becas, igualdad, vivienda, prácticas, movilidad, ciencia, gobernanza, calidad y sostenibilidad."
+      }
     }
   },
   "regulations": {

@@ -11,7 +11,13 @@ import {
 } from './shared/constants/assetPaths'
 import { NEWSLETTER_CLICK_BASE_PATH } from './shared/constants/newsletterCampaigns'
 import { LEGACY_PRESS_DOSSIER_PDF_PATH } from './shared/constants/pressRoutes'
-import { ELECTION_PROPOSALS_PATH } from './shared/constants/electionProposals'
+import {
+  ELECTION_PROPOSALS_FORMER_PATH,
+  ELECTION_PROPOSALS_FORMER_SHARE_IMAGE_PATH,
+  ELECTION_PROPOSALS_PATH,
+  ELECTION_PROPOSALS_SHARE_IMAGE_PATH,
+} from './shared/constants/electionProposals'
+import { POLICY_ARCHIVE_PATH } from './shared/constants/policyArchive'
 import { STUDENT_RIGHTS_PATH } from './shared/constants/studentRightsGuide'
 import {
   DEFAULT_LOCALE_CODE,
@@ -34,6 +40,7 @@ const productionPublicSWRPagePaths = [
   '/transparencia/mic',
   '/legal',
   STUDENT_RIGHTS_PATH,
+  POLICY_ARCHIVE_PATH,
   ELECTION_PROPOSALS_PATH,
 ] as const
 const productionFastChangingPagePaths = [
@@ -190,6 +197,26 @@ const activityMovedRouteRules = Object.fromEntries(
   )
 )
 
+// The 2026 general election proposals moved to the policy archive once the election was held. The
+// old URL was shared during the campaign (and linked from a press article), so it answers with a
+// 301 in every locale; the `#anchor` of a shared link survives, as browsers carry the fragment over.
+// The share image is a static file with no locale prefix.
+const electionProposalsMovedRouteRules = Object.fromEntries([
+  ...[
+    '',
+    ...SUPPORTED_LOCALE_CODES.filter((code) => code !== DEFAULT_LOCALE_CODE).map(
+      (code) => `/${code}`
+    ),
+  ].map((prefix) => [
+    `${prefix}${ELECTION_PROPOSALS_FORMER_PATH}`,
+    { redirect: { to: `${prefix}${ELECTION_PROPOSALS_PATH}`, statusCode: 301 } },
+  ]),
+  [
+    ELECTION_PROPOSALS_FORMER_SHARE_IMAGE_PATH,
+    { redirect: { to: ELECTION_PROPOSALS_SHARE_IMAGE_PATH, statusCode: 301 } },
+  ],
+])
+
 const routeRules = {
   '/admin/**': adminNoIndexHeaders,
   // Localized admin routes (prefix_except_default) must be excluded from indexing too.
@@ -230,6 +257,7 @@ const routeRules = {
     },
   },
   ...activityMovedRouteRules,
+  ...electionProposalsMovedRouteRules,
   ...adminUploadRouteRules,
   ...buildNoRateLimitRouteRules(INTERNAL_IMAGE_PROXY_PATH_BASES),
   ...productionPublicSWRRouteRules,

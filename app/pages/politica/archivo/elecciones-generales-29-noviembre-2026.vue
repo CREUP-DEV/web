@@ -6,6 +6,7 @@ import {
   ELECTION_PROPOSALS_SHARE_IMAGE_PATH,
   type ElectionProposalsText,
 } from '~~/shared/constants/electionProposals'
+import { POLICY_ARCHIVE_PATH } from '~~/shared/constants/policyArchive'
 import { loadElectionProposalsText } from '@/utils/electionProposalsText'
 
 const { t, locale } = useI18n()
@@ -27,7 +28,11 @@ usePageSeo('electionProposals.seoTitle', 'electionProposals.description', {
   breadcrumbs: () => [
     { name: t('nav.home'), path: localePath('/') },
     { name: t('nav.policy.label'), path: localePath('/politica-universitaria') },
-    { name: t('nav.policy.elections'), path: localePath(ELECTION_PROPOSALS_PATH) },
+    { name: t('policyArchive.title'), path: localePath(POLICY_ARCHIVE_PATH) },
+    {
+      name: t('policyArchive.entries.generalElection2026.label'),
+      path: localePath(ELECTION_PROPOSALS_PATH),
+    },
   ],
 })
 
@@ -123,6 +128,23 @@ const highlights = computed(() =>
           </dl>
         </div>
       </header>
+
+      <UAlert
+        color="neutral"
+        variant="soft"
+        icon="i-tabler-archive"
+        :title="t('electionProposals.archivedNotice.title')"
+        :description="t('electionProposals.archivedNotice.description')"
+        :actions="[
+          {
+            label: t('electionProposals.archivedNotice.cta'),
+            to: localePath(POLICY_ARCHIVE_PATH),
+            variant: 'link',
+            color: 'neutral',
+            trailingIcon: 'i-tabler-arrow-right',
+          },
+        ]"
+      />
 
       <section aria-labelledby="election-proposals-highlights-title">
         <h2 id="election-proposals-highlights-title" class="text-2xl font-semibold">

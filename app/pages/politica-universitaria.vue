@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { POLICY_ARCHIVE_PATH } from '~~/shared/constants/policyArchive'
+
 const { t } = useI18n()
 const localePath = useLocalePath()
 
@@ -20,6 +22,12 @@ const policyLinks = computed(() => [
     description: t('policy.reports.description'),
     to: localePath('/politica/informes-ejecutivos'),
     icon: 'i-tabler-report-analytics',
+  },
+  {
+    title: t('policyArchive.title'),
+    description: t('policyArchive.description'),
+    to: localePath(POLICY_ARCHIVE_PATH),
+    icon: 'i-tabler-archive',
   },
 ])
 
@@ -53,7 +61,7 @@ usePageSeo('policy.landing.title', 'policy.landing.description', {
         </p>
       </header>
 
-      <div class="grid gap-5 md:grid-cols-3">
+      <div class="grid gap-5 md:grid-cols-2">
         <NuxtLink
           v-for="item in policyLinks"
           :key="item.to"

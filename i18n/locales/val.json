@@ -12,11 +12,11 @@
     },
     "policy": {
       "rights": "Els teus drets",
-      "elections": "Eleccions Generals 2026",
       "label": "Política Universitària",
       "positions": "Posicionaments",
       "resolutions": "Resolucions",
-      "reports": "Informes Executius"
+      "reports": "Informes Executius",
+      "archive": "Arxiu"
     },
     "events": {
       "generalAssemblies": "Assemblees Generals",
@@ -380,10 +380,15 @@
     "title": "La universitat que mereixem",
     "seoTitle": "Propostes de la CREUP per a les Eleccions Generals 2026",
     "description": "Les propostes de l'estudiantat de les universitats públiques per a les Eleccions Generals 2026: finançament, beques, habitatge, pràctiques, mobilitat, ciència, governança, qualitat i sostenibilitat.",
-    "eyebrow": "Eleccions Generals 2026",
-    "lead": "El que la CREUP demana a totes les formacions polítiques perquè la universitat pública estiga en els seus programes electorals: més finançament, beques suficients, habitatge assequible, pràctiques amb garanties, més ciència i més qualitat.",
+    "eyebrow": "Eleccions Generals · 29 de novembre de 2026",
+    "lead": "El que la CREUP va demanar a totes les formacions polítiques perquè la universitat pública estiguera en els seus programes electorals: més finançament, beques suficients, habitatge assequible, pràctiques amb garanties, més ciència i més qualitat.",
     "ctaProposals": "Vore les propostes",
     "ctaContact": "Contactar amb la CREUP",
+    "archivedNotice": {
+      "title": "Document d'arxiu",
+      "description": "La CREUP va presentar estes propostes a les formacions polítiques davant de les Eleccions Generals del 29 de novembre de 2026. Les mantenim publicades com a referència per a la legislatura.",
+      "cta": "Veure l'arxiu"
+    },
     "stats": {
       "proposals": "propostes",
       "sections": "blocs"
@@ -396,8 +401,8 @@
     "backToIndex": "Torna als blocs",
     "closing": {
       "title": "Invertir en la universitat pública és invertir en el futur",
-      "contactTitle": "Formes part d'una formació política?",
-      "contactDescription": "Posem a la teua disposició la nostra interlocució per a desenvolupar, contrastar i millorar estes propostes.",
+      "contactTitle": "Formes part d'un grup parlamentari o del Govern?",
+      "contactDescription": "Durant la legislatura posem a la teua disposició la nostra interlocució per a desenvolupar, contrastar i portar a la pràctica estes propostes.",
       "cta": "Parlar amb la CREUP"
     }
   },
@@ -618,6 +623,19 @@
       "description": "Els informes executius es fan en relació amb una normativa on s'indiquen els mínims que ha de contindre, o les modificacions que des de la CREUP es volen fer.",
       "loadError": "No s'han pogut carregar els informes executius en este moment.",
       "empty": "No hi ha informes executius disponibles."
+    }
+  },
+  "policyArchive": {
+    "seoTitle": "Arxiu de Política Universitària",
+    "title": "Arxiu",
+    "description": "Documents i campanyes de la CREUP que ja han complit el seu moment i que conservem publicats com a referència.",
+    "viewDocument": "Veure document",
+    "entries": {
+      "generalElection2026": {
+        "label": "Eleccions Generals 2026",
+        "title": "La universitat que mereixem",
+        "description": "Les propostes que la CREUP va presentar a les formacions polítiques davant de les Eleccions Generals: finançament, beques, igualtat, habitatge, pràctiques, mobilitat, ciència, governança, qualitat i sostenibilitat."
+      }
     }
   },
   "regulations": {
