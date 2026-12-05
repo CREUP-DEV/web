@@ -40,8 +40,13 @@ type RichTextDocument = {
   }
 }
 
-const richTextSanitizerWindow = parseHTML('<!doctype html><html><body></body></html>')
-const richTextPurifier = createDOMPurify(richTextSanitizerWindow as unknown as WindowLike)
+// Built on first use rather than at import: this module is part of the server's boot chunk, so an
+// eager window would be created on every start, before any rich text needs sanitizing.
+let richTextPurifier: ReturnType<typeof createDOMPurify> | null = null
+const getRichTextPurifier = () =>
+  (richTextPurifier ??= createDOMPurify(
+    parseHTML('<!doctype html><html><body></body></html>') as unknown as WindowLike
+  ))
 
 // linkedom only populates `document.body` when given a full HTML document. A bare `<body>…</body>`
 // fragment parses to an empty body (textContent/innerHTML come back ''), which silently broke rich
@@ -253,7 +258,7 @@ const sanitizeHtmlWithAllowedTags = (value: string | null | undefined, allowedTa
     return null
   }
 
-  const sanitizedSource = richTextPurifier.sanitize(normalized, {
+  const sanitizedSource = getRichTextPurifier().sanitize(normalized, {
     ALLOWED_TAGS: allowedTags,
     ALLOWED_ATTR: allowedRichTextAttributes,
     ALLOW_ARIA_ATTR: false,

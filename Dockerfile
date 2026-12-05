@@ -54,9 +54,11 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 
 WORKDIR /app/.output
 
+# MALLOC_ARENA_MAX: see the `runner` stage.
 ENV NODE_ENV=production \
   NITRO_PORT=3000 \
-  HOST=0.0.0.0
+  HOST=0.0.0.0 \
+  MALLOC_ARENA_MAX=2
 
 USER node
 
@@ -76,9 +78,13 @@ FROM gcr.io/distroless/nodejs24-debian12:nonroot AS runner
 
 WORKDIR /app/.output
 
+# MALLOC_ARENA_MAX: glibc gives each thread that allocates its own malloc arena, up to 8 per core,
+# and keeps them. sharp runs IPX resizes on the libuv pool, so under image traffic every worker
+# grew one and RSS roughly doubled (≈670 MiB vs ≈370 MiB with 2 arenas, same load and speed).
 ENV NODE_ENV=production \
   NITRO_PORT=3000 \
-  HOST=0.0.0.0
+  HOST=0.0.0.0 \
+  MALLOC_ARENA_MAX=2
 
 USER 1000:1000
 
