@@ -3,8 +3,9 @@
  * The anatomy every admin page shares, inside the admin layout's dashboard group:
  *
  * - a navbar that never scrolls, with the phone's menu button, the sidebar fold button, the page
- *   title (the page's only `<h1>`) and its main actions (`#actions`: one or two, the rest in a
- *   «Más» menu; their labels become screen-reader-only below `sm`);
+ *   title (the page's only `<h1>`), its main actions (`#actions`: one or two, the rest in a
+ *   «Más» menu; their labels become screen-reader-only below `sm`) and, last on the right, the
+ *   «Ver sitio» link to the public site (same tab);
  * - the breadcrumb row, when the page sits under another level (AdminShellBreadcrumbs);
  * - an optional toolbar (`#toolbar`, `#toolbar-right`) for search, filters and a result count;
  * - the body, which is the only thing that scrolls: an optional one-line `description`, then the
@@ -31,6 +32,8 @@ const slots = defineSlots<{
 }>()
 
 const route = useRoute()
+const { t } = useI18n()
+const localePath = useLocalePath()
 
 const id = computed(
   () =>
@@ -58,8 +61,17 @@ const panelUi = { body: 'relative *:shrink-0' }
         <template #leading>
           <UDashboardSidebarCollapse />
         </template>
-        <template v-if="slots.actions" #right>
+        <template #right>
           <slot name="actions" />
+          <UButton
+            :to="localePath('/')"
+            icon="i-tabler-world"
+            color="neutral"
+            variant="ghost"
+            :aria-label="t('admin.layout.viewSite')"
+          >
+            <span class="max-sm:sr-only">{{ t('admin.layout.viewSite') }}</span>
+          </UButton>
         </template>
       </UDashboardNavbar>
 

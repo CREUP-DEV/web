@@ -3,9 +3,8 @@ import type { DropdownMenuItem } from '@nuxt/ui'
 import { useAuth } from '@/composables/security/useAuth'
 
 /**
- * Admin sidebar footer: who is signed in (avatar, name, email) and a menu with the public site,
- * «Preferencias» (language and theme: AdminShellPreferencesDialog, held by the layout) and sign
- * out.
+ * Admin sidebar footer: who is signed in (avatar, name, email) and a menu with «Preferencias»
+ * (language and theme: AdminShellPreferencesDialog, held by the layout) and sign out.
  *
  * In the button a long name wraps to two lines at most and the email keeps one; each shows whole
  * on hover (a native title) and the menu wraps every line, so nothing is ever cut for good.
@@ -13,7 +12,6 @@ import { useAuth } from '@/composables/security/useAuth'
 const props = defineProps<{ collapsed?: boolean }>()
 
 const { t } = useI18n()
-const localePath = useLocalePath()
 const { session, signOut } = useAuth()
 
 const preferencesOpen = useAdminPreferencesOpen()
@@ -51,15 +49,6 @@ async function handleSignOut() {
 
 const items = computed<DropdownMenuItem[][]>(() => [
   [{ type: 'label', label: name.value, description: email.value, avatar: avatar.value }],
-  [
-    {
-      label: t('admin.layout.viewSite'),
-      icon: 'i-tabler-external-link',
-      to: localePath('/'),
-      target: '_blank',
-      'aria-label': t('admin.layout.viewSiteAria'),
-    },
-  ],
   [
     {
       label: t('admin.layout.preferences'),

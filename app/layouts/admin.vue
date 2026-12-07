@@ -5,7 +5,7 @@
  * the panel body scrolls. Previews (`vista-previa`) use the public layout and the login page none.
  *
  * The sidebar holds the brand, the grouped navigation (AdminShellNavigation) and the account menu
- * with the public site, preferences and sign out (AdminShellUserMenu). Folded and dragged sizes
+ * with preferences and sign out (AdminShellUserMenu). Folded and dragged sizes
  * persist in the `admin-dashboard-sidebar-admin` cookie, so the server renders the sidebar as it was left; on
  * phones it is a drawer that closes on navigation.
  */
