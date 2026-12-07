@@ -14,11 +14,12 @@
   jornadas/congresos, presentaciones de informes, etc. (todo lo que hoy ocupa el grueso de la
   newsletter).
 - **Eventos de miembros** — actividades organizadas por una entidad miembro de CREUP (sectorial o
-  asociado), p. ej. *RITSI — XV Jornadas de Formación*, *Paellas 2026 (Consell UJI)*.
+  asociado), p. ej. _RITSI — XV Jornadas de Formación_, _Paellas 2026 (Consell UJI)_.
 - **Informes mensuales de áreas** — el bloque «Informe mensual de áreas» de la newsletter, una
   entrada de texto por área y por mes.
 
 **Dentro de alcance**
+
 - Modelo de datos + API (pública e interna de admin) + panel de admin + UI pública.
 - Fila compacta en la home, listado bajo Transparencia, dos plantillas de detalle, y página de
   informes de áreas por mes.
@@ -26,7 +27,8 @@
 - **Migración del contenido de Febrero 2026** vía seed idempotente (decidido).
 
 **Fuera de alcance (lo defines aparte)**
-- El *desmantelamiento* de la feature de newsletter actual (PDF + envío de email + suscriptores con
+
+- El _desmantelamiento_ de la feature de newsletter actual (PDF + envío de email + suscriptores con
   consentimiento RGPD). Este plan **no toca** `newsletters`, `newsletterSubscribers`,
   `newsletterDeliveries` ni sus endpoints. La migración de contenido de Feb 2026 no necesita tocar
   esa feature: se hace por seed independiente.
@@ -35,25 +37,25 @@
 
 ## 2. Decisiones ya tomadas (recapitulación)
 
-| Tema | Decisión |
-|------|----------|
-| Newsletter actual | Fuera de alcance aquí; se decide en mensaje aparte. |
-| Migración de contenido | **Solo Febrero 2026**, vía seed idempotente, en los 6 locales. |
-| Identidad del organizador (eventos de miembro) | **Solo** de las listas externas (`asociados` + `sectoriales`). Sin texto libre. Snapshot de siglas/logo al publicar. |
-| Badges de categoría | **No se incluyen.** La metadata de tarjeta/detalle es **lugar** (puede ser «Online») + fecha(s). |
-| Eventos de miembro | Se marcan con un **overlay de logo sobre la imagen**, igual que las apariciones en medios (`PressMediaOutletLogoOverlay`, reutilizable tal cual). |
-| Área en actividades | **No.** Las actividades CREUP **no** tienen área; el área vive **solo** en los informes de áreas. |
-| Ruta de detalle | **Única** `/prensa/actividad/[slug]`, con layout y migas según `kind`. |
-| Admin | **Una** sección «Actividad» con dos sub-vistas (entradas / informes). |
-| Migración Feb 2026 | **Todas** las piezas del PDF, **con imágenes extraídas del propio PDF**. |
-| Fallback de imagen | Imagen de la entrada → **imagen por defecto configurable** en `/admin/imagenes-por-defecto` → **icono**. Igual que prensa/newsletter (`siteDefaultImages`). |
-| Navegación de informes | **Selector de mes + banner**, sin página índice de meses. |
-| Programación | **No** hay publicación programada; solo el toggle `active`. |
-| Organizadores | UJI/UIB de `asociados`, RITSI de `sectoriales`; el desplegable mezcla ambas. |
-| Re-snapshot | Solo al crear o al **cambiar la referencia** (área/organizador), o vía botón explícito «Actualizar desde el organigrama». Editar otros campos no altera el snapshot histórico. |
-| Periodos de informe | `covers_from` vive en **`area_report_editions`** (por edición, no por área); cubre **todo el rango** `covers_from…month_key` (cruza año); cabecera localizada. Sin `period_label`. |
-| Frescura del snapshot | El snapshot usa **datos cacheados recientes** del SWR externo. Ventana = la configurada por `NUXT_EXTERNAL_API_CACHE_MAX_AGE_SECONDS` / `NUXT_EXTERNAL_API_CACHE_STALE_SECONDS` (hoy 60/300 en local; prod puede diferir). **Sin** force-fresh, sin `warnings`. |
-| Invariantes del modelo | CHECKs DB además de Zod: kind↔organizador, is_online↔location, fechas; **formato `YYYY-MM`** y `covers_from<=month_key` en ediciones. |
+| Tema                                           | Decisión                                                                                                                                                                                                                                                        |
+| ---------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Newsletter actual                              | Fuera de alcance aquí; se decide en mensaje aparte.                                                                                                                                                                                                             |
+| Migración de contenido                         | **Solo Febrero 2026**, vía seed idempotente, en los 6 locales.                                                                                                                                                                                                  |
+| Identidad del organizador (eventos de miembro) | **Solo** de las listas externas (`asociados` + `sectoriales`). Sin texto libre. Snapshot de siglas/logo al publicar.                                                                                                                                            |
+| Badges de categoría                            | **No se incluyen.** La metadata de tarjeta/detalle es **lugar** (puede ser «Online») + fecha(s).                                                                                                                                                                |
+| Eventos de miembro                             | Se marcan con un **overlay de logo sobre la imagen**, igual que las apariciones en medios (`PressMediaOutletLogoOverlay`, reutilizable tal cual).                                                                                                               |
+| Área en actividades                            | **No.** Las actividades CREUP **no** tienen área; el área vive **solo** en los informes de áreas.                                                                                                                                                               |
+| Ruta de detalle                                | **Única** `/prensa/actividad/[slug]`, con layout y migas según `kind`.                                                                                                                                                                                          |
+| Admin                                          | **Una** sección «Actividad» con dos sub-vistas (entradas / informes).                                                                                                                                                                                           |
+| Migración Feb 2026                             | **Todas** las piezas del PDF, **con imágenes extraídas del propio PDF**.                                                                                                                                                                                        |
+| Fallback de imagen                             | Imagen de la entrada → **imagen por defecto configurable** en `/admin/imagenes-por-defecto` → **icono**. Igual que prensa/newsletter (`siteDefaultImages`).                                                                                                     |
+| Navegación de informes                         | **Selector de mes + banner**, sin página índice de meses.                                                                                                                                                                                                       |
+| Programación                                   | **No** hay publicación programada; solo el toggle `active`.                                                                                                                                                                                                     |
+| Organizadores                                  | UJI/UIB de `asociados`, RITSI de `sectoriales`; el desplegable mezcla ambas.                                                                                                                                                                                    |
+| Re-snapshot                                    | Solo al crear o al **cambiar la referencia** (área/organizador), o vía botón explícito «Actualizar desde el organigrama». Editar otros campos no altera el snapshot histórico.                                                                                  |
+| Periodos de informe                            | `covers_from` vive en **`area_report_editions`** (por edición, no por área); cubre **todo el rango** `covers_from…month_key` (cruza año); cabecera localizada. Sin `period_label`.                                                                              |
+| Frescura del snapshot                          | El snapshot usa **datos cacheados recientes** del SWR externo. Ventana = la configurada por `NUXT_EXTERNAL_API_CACHE_MAX_AGE_SECONDS` / `NUXT_EXTERNAL_API_CACHE_STALE_SECONDS` (hoy 60/300 en local; prod puede diferir). **Sin** force-fresh, sin `warnings`. |
+| Invariantes del modelo                         | CHECKs DB además de Zod: kind↔organizador, is_online↔location, fechas; **formato `YYYY-MM`** y `covers_from<=month_key` en ediciones.                                                                                                                           |
 
 ---
 
@@ -79,7 +81,7 @@ Son rutas **Nitro internas** (no es un cambio en la API externa). **HTTP `no-sto
 respuesta del endpoint), pero los **loaders externos siguen cacheados** intencionalmente (SWR Redis);
 el `no-store` no salta Redis. Frescura del snapshot: ver §5.5.
 
-### 3.2 Las áreas cambian sin romper lo ya publicado → *snapshot al publicar*
+### 3.2 Las áreas cambian sin romper lo ya publicado → _snapshot al publicar_
 
 El `area_id` externo no es una FK local (las áreas son lectura del organigrama). El área aplica
 **solo a los informes de áreas** (las actividades CREUP no llevan área). Para que cambiar el
@@ -171,6 +173,7 @@ activity_entry_translations
 ```
 
 Notas:
+
 - **Orden y visibilidad**: gate por `active`; orden del listado y de la home por `start_date desc`.
   (No se replica el `publishedAt ≤ hoy` de prensa: la actividad es retrospectiva. Se puede añadir
   `published_at` para programación diferida si lo quieres —punto abierto 6.)
@@ -181,7 +184,8 @@ Notas:
 
 Referencia de patrones (no clon directo — ver nota al final de §4.2): **informes económicos**
 (`financialReports`), que usa `defineAssetBackedTranslatableCrud` + `definePublicPaginatedListHandler`
-+ `withTranslationRules`.
+
+- `withTranslationRules`.
 
 **Clave del diseño (corrección):** el «Informe mensual de áreas» es una **edición mensual** con varias
 áreas como hijas. El rango cubierto (`covers_from`) es propiedad de **la edición**, no de cada área
@@ -216,6 +220,7 @@ area_report_translations
 ```
 
 Notas:
+
 - **No tiene título propio**: el título de cada tarjeta de informe = nombre del área (del snapshot).
 - La página de informes carga la **edición** (`month_key` + `covers_from`) y sus `area_reports`
   (ordenados por `area_order_snapshot`).
@@ -242,11 +247,11 @@ Notas:
        `coalesce(covers_from_idx, month_key_idx)` → `int4range(coalesce(covers_from_idx, month_key_idx), month_key_idx, '[]')` y un
        `EXCLUDE USING gist (range WITH &&)`. Garantiza no-solape a nivel de motor, sin depender del código.
        - **Implementación**: Drizzle puede no expresar `EXCLUDE USING gist` ni la columna generada de
-         forma nativa; en ese caso se escribe como **SQL raw** en la migración (bloque `sql\`…\``/`.sql`
+         forma nativa; en ese caso se escribe como **SQL raw** en la migración (bloque ``sql`…` ``/`.sql`
          a mano) e incluye `CREATE EXTENSION IF NOT EXISTS btree_gist` si hace falta. El **error de
          constraint** (`23P01`) se **mapea a 409** en el handler admin (mensaje accionable).
     2. Si no se usa el constraint: validar **dentro de una transacción** con bloqueo suficiente
-       (`SELECT … FOR UPDATE` sobre las ediciones afectadas o un *advisory lock* por scope `area-report`),
+       (`SELECT … FOR UPDATE` sobre las ediciones afectadas o un _advisory lock_ por scope `area-report`),
        no un SELECT suelto. Devolver 409 al detectar solape.
 
 > Detalle de implementación: el CRUD de informes **no** es un clon directo de la factoría
@@ -257,6 +262,7 @@ Notas:
 > imagen) donde encaje.
 
 ### 4.3 Migración (drizzle)
+
 - Nueva migración con las **5 tablas** (`activity_entries` + `activity_entry_translations`,
   `area_report_editions` + `area_reports` + `area_report_translations`) + enums + índices + checks de
   locale (`buildSupportedLocaleCheck`) + los CHECK de invariantes (§4.1), de **formato `YYYY-MM`** y de
@@ -269,6 +275,7 @@ Notas:
 ## 5. API
 
 ### 5.1 Pública (cacheada, locale-aware vía `x-request-locale`)
+
 - `GET /api/activity` — listado. Query: `kind` (creup|member), `month` (YYYY-MM),
   `q` (búsqueda), `limit` (≤50, def. 12), `offset`. Filtro `active`, orden `start_date desc`.
   (Sin filtro de área: las actividades no llevan área.)
@@ -287,9 +294,11 @@ Notas:
   `start_date desc`). Es lo más simple y reutiliza el cache de home (ver `server/api/home.ts:232-239`).
 
 ### 5.2 Admin (CRUD)
+
 Actividades: clonar el patrón de prensa (`server/api/admin/press/*`). Informes: **handler propio
 inspirado** en financial-reports (ver §4.2 — hay edición + no-solape + imagen opcional, no encaja la
 factoría tal cual):
+
 - `GET/POST /api/admin/activity`, `GET/PUT/DELETE /api/admin/activity/[id]`, `POST /api/admin/activity/upload`.
 - `GET/POST /api/admin/area-reports`, `GET/PUT/DELETE /api/admin/area-reports/[id]`, `POST /api/admin/area-reports/upload`.
   - Lógica extra (todo en **una transacción**):
@@ -305,10 +314,13 @@ factoría tal cual):
   invalidación de cache.
 
 ### 5.3 Interna de admin (desplegables)
+
 - `GET /api/admin/areas` y `GET /api/admin/member-orgs` (descritos en 3.1).
 
 ### 5.4 Snapshot en el servidor
+
 El cliente solo envía la **referencia** (`areaId`, o `memberOrgSource+id`), nunca el snapshot.
+
 - **POST (crear)**: el servidor resuelve las áreas/organizaciones actuales (loaders internos) y
   serializa el snapshot a `area_name_snapshot` / `member_org_snapshot`.
 - **PUT (editar)**: el servidor **solo recalcula el snapshot si la referencia cambió** respecto a la
@@ -367,14 +379,15 @@ animación existentes (`motion-card`, `motion-link-card`, `motion-link-media`). 
 `PressMediaOutletLogoOverlay` (overlay de logo) y `PressRichText` (cuerpo HTML).
 
 ### 7.1 `A _ Fila de tarjetas (compacta).png` → Home
+
 - Componente nuevo `app/components/home/RecentActivity.vue` (clona la rejilla de `FeaturedLinks.vue`).
-- **Inserción**: en `app/pages/index.vue`, **entre** el cierre de la sección noticias+agenda (≈línea
-  86) y `<HomeFeaturedLinks>` (≈línea 88).
+- **Inserción**: en `app/pages/index.vue`, **entre** el cierre de la sección noticias+agenda (≈línea 86) y `<HomeFeaturedLinks>` (≈línea 88).
 - Datos: `home.value.data.recentActivity.items` (extensión de `/api/home`). CTA «Ver todo el trabajo
   reciente» → `/prensa/actividad`.
 - Las tarjetas de miembro muestran el **overlay de logo** sobre la imagen.
 
 ### 7.2 `Versión combinada (B + filtros de A).png` → Listado bajo Transparencia
+
 - Página nueva `app/pages/prensa/actividad.vue` (clona `app/pages/prensa/noticias.vue`).
 - **Pestañas**: «Toda la actividad» / «CREUP» / «Eventos de miembros» = filtro por `kind`.
 - **Filtros**: selector de **mes** (por `start_date`) y **búsqueda** con debounce 300 ms.
@@ -390,23 +403,26 @@ animación existentes (`motion-card`, `motion-link-card`, `motion-link-media`). 
     documento (`i-tabler-file-text`) en pastilla, título a la izquierda y CTA «Ver informe →» a la
     derecha (`i-tabler-arrow-right`). Hover con `motion-card`. Responsive: en móvil el CTA baja debajo
     del título. Reactivo al **filtro de mes** del listado (cambia o se oculta según el mes elegido).
-- Tarjetas: imagen (o imagen por defecto del slot / icono, ver §7 *Fallback de imagen*), fecha(s),
+- Tarjetas: imagen (o imagen por defecto del slot / icono, ver §7 _Fallback de imagen_), fecha(s),
   lugar/«Online»; miembro → overlay de logo. **Sin badges de categoría.**
 
 ### 7.3 `A _ Artículo.png` → Detalle de evento CREUP
+
 - `app/pages/prensa/actividad/[slug].vue` (clona `PressArticleDetail.vue`), layout según `kind`.
 - Migas: `Transparencia › Actividad › {título}`. Metadata: fecha(s) · lugar/«Online». Imagen con pie,
   cuerpo rich-text. (Sin área — cambio respecto al mockup de Sumar, que mostraba «Área de Presidencia».)
 
 ### 7.4 `Detalle de evento de miembro.png` → Detalle de evento de miembro
+
 - Misma ruta `[slug]`, variante `kind=member`.
 - Migas: `Transparencia › Eventos de miembros › {título}`. Banner superior «Actividad de un miembro de
   CREUP» con logo + descripción del organizador (del snapshot). Imagen con **overlay de logo** y pie
   («Foto cedida por …»). Metadata: fecha(s) · lugar. (Sin área.)
 
 ### 7.5 `Informe de áreas _ Febrero 2026.png` → Página de informes
+
 - `app/pages/prensa/actividad/informes/[monthKey].vue` + **`informes.vue`** (sin mes → redirige
-  al mes más reciente con informes; ver §7.5 *UX*).
+  al mes más reciente con informes; ver §7.5 _UX_).
 - Migas: `Inicio › Transparencia › Actividad de CREUP › Informe de áreas`.
 - Encabezado «INFORME MENSUAL · N ÁREAS» (**N dinámico**: solo áreas con informe ese mes — el mock dice
   «4 ÁREAS» pero el PDF traía 7).
@@ -425,7 +441,7 @@ Objetivos: agradable, cómodo y bien integrado con el diseño actual.
 - **Colocación**: alineado a la derecha del encabezado de página en desktop (como el mock); a ancho
   completo bajo el título en móvil.
 - **Comodidad**: flanqueado por **flechas ‹ ›** (`i-tabler-chevron-left/right`) para saltar al mes
-  contiguo *con informes* (se deshabilitan en los extremos). El mes vigente queda marcado en la lista.
+  contiguo _con informes_ (se deshabilitan en los extremos). El mes vigente queda marcado en la lista.
 - **URL**: el mes vive en la ruta (`/informes/2026-02`), así es enlazable y navegable con atrás/adelante.
   Cambiar de mes hace `navigateTo` a la nueva ruta (transición suave de la rejilla, `motion`/fade).
 - **Defecto y bordes**: `/informes` sin mes → redirige al **mes más reciente** con informes. Un
@@ -460,12 +476,14 @@ un slot toca **todo** este conjunto (si falta alguno, la UI no valida o no persi
 ## 8. i18n, navegación y migración
 
 ### 8.1 Navegación
+
 - `app/composables/home/usePublicHeaderNavigation.ts`: añadir «Actividad» a los hijos de
   Transparencia (desktop ≈204-225 y móvil ≈335-362) → `/prensa/actividad/`.
 - Claves nuevas en `i18n/locales/{es,en,ca,eu,gl,val}.json` bajo `nav.transparency.activity`
   (+ títulos de página, pestañas, filtros, «Online», banner de miembro, etiquetas de informe).
 
 ### 8.2 Seed / migración Feb 2026 (idempotente)
+
 - `drizzle/seed/data/seedActivityTranslations.ts` y `seedAreaReportTranslations.ts` (mapas keyed por
   slug / `monthKey+areaId`, con los 6 locales). Reutilizar `getRequiredSeedTranslations`.
 - `drizzle/seed/content.ts`: alta **idempotente** (`onConflictDoNothing` por clave natural) en orden:
@@ -473,7 +491,7 @@ un slot toca **todo** este conjunto (si falta alguno, la UI no valida o no persi
   2. **`area_report_editions`** → primero **upsert de la edición `2026-02`** (con su `covers_from`).
   3. **`area_reports`** hijos (por `(month_key, area_id)`), referenciando la edición.
   4. **Backfill de traducciones** (`onConflictDoNothing` sobre `(locale, parentId)`).
-  Mismo patrón que tags/prensa.
+     Mismo patrón que tags/prensa.
 - Corre solo en `deploy.sh` (`ops/seed-content.mjs`), no destructivo.
 - **Imágenes incluidas (decidido).** Se migran **todas** las piezas del PDF **con sus imágenes**:
   - Los ficheros de imagen se colocan bajo la ruta pública de assets de actividad
@@ -528,27 +546,28 @@ nueva (`public/prensa/actividad/imagenes`, `.../imagenes-por-defecto`,
 
 ## 10. Rutas y navegación (resumen)
 
-| Vista | Ruta |
-|------|------|
-| Home (fila compacta) | `/` (componente nuevo entre agenda y enlaces) |
-| Listado | `/prensa/actividad` |
-| Detalle CREUP / miembro | `/prensa/actividad/[slug]` (layout según `kind`) |
-| Informes de áreas (por mes) | `/prensa/actividad/informes/[monthKey]` |
-| Admin entradas | `/admin/actividad`, `/admin/actividad/crear`, `/admin/actividad/[id]` |
-| Admin informes | `/admin/actividad/informes`, `.../crear`, `.../[id]` |
-| Admin áreas (dropdown) | `GET /api/admin/areas` |
-| Admin organizadores (dropdown) | `GET /api/admin/member-orgs` |
+| Vista                          | Ruta                                                                  |
+| ------------------------------ | --------------------------------------------------------------------- |
+| Home (fila compacta)           | `/` (componente nuevo entre agenda y enlaces)                         |
+| Listado                        | `/prensa/actividad`                                                   |
+| Detalle CREUP / miembro        | `/prensa/actividad/[slug]` (layout según `kind`)                      |
+| Informes de áreas (por mes)    | `/prensa/actividad/informes/[monthKey]`                               |
+| Admin entradas                 | `/admin/actividad`, `/admin/actividad/crear`, `/admin/actividad/[id]` |
+| Admin informes                 | `/admin/actividad/informes`, `.../crear`, `.../[id]`                  |
+| Admin áreas (dropdown)         | `GET /api/admin/areas`                                                |
+| Admin organizadores (dropdown) | `GET /api/admin/member-orgs`                                          |
 
 > Nota de colisión: ya existe `/conocenos/eventos` (agenda de eventos tirada de la API externa,
 > `useEvents`). Por eso la sección nueva se llama **«Actividad»** y no «Eventos», para no chocar ni
-> confundir. Editorialmente: *Prensa* = comunicados/notas/medios; *Actividad* = eventos asistidos u
-> organizados; *Agenda/Eventos* (Conócenos) = eventos futuros con inscripción.
+> confundir. Editorialmente: _Prensa_ = comunicados/notas/medios; _Actividad_ = eventos asistidos u
+> organizados; _Agenda/Eventos_ (Conócenos) = eventos futuros con inscripción.
 
 ---
 
 ## 11. Checklist de ficheros
 
 **Crear**
+
 - `server/db/schema/activity.ts` (**5 tablas**: `activity_entries` + traducciones,
   `area_report_editions` + `area_reports` + traducciones; enums + relations + CHECKs) y migración drizzle.
 - `server/services/activityEntryService.ts` (clon de `pressArticleService.ts`).
@@ -576,6 +595,7 @@ nueva (`public/prensa/actividad/imagenes`, `.../imagenes-por-defecto`,
 - Seed: `drizzle/seed/data/seedActivityTranslations.ts`, `seedAreaReportTranslations.ts`.
 
 **Modificar**
+
 - `app/pages/index.vue` (insertar `RecentActivity`).
 - `server/api/home.ts` (+ `recentActivity`); `app/composables/home/useHome.ts` (tipo).
 - `app/composables/home/usePublicHeaderNavigation.ts` (nav desktop + móvil).
@@ -599,7 +619,7 @@ nueva (`public/prensa/actividad/imagenes`, `.../imagenes-por-defecto`,
 2. **API interna áreas/organizadores** (`/api/admin/areas`, `/api/admin/member-orgs`) + snapshot.
 3. **Backend actividades**: service + validación + API pública + admin + cache/invalidación.
 4. **Backend informes de áreas**: handler propio (edición + no-solape + imagen opcional, ver §4.2/§5.2)
-   + API pública + página por mes.
+   - API pública + página por mes.
 5. **Admin UI**: formularios y listados (entradas + informes).
 6. **UI pública**: listado (pestañas/filtros/búsqueda/banner), detalles (CREUP + miembro), informes.
 7. **Home**: extensión de `/api/home` + `RecentActivity`.
@@ -614,6 +634,7 @@ nueva (`public/prensa/actividad/imagenes`, `.../imagenes-por-defecto`,
 ## 13. Puntos abiertos / a confirmar contigo
 
 **Todos resueltos:**
+
 - ~~1. Área en actividades~~ → **No.** Área solo en informes. Eliminado de actividades y del filtro del listado.
 - ~~2. Ruta de detalle~~ → **Única** `/prensa/actividad/[slug]` con layout según `kind`.
 - ~~3. Sección de admin~~ → **Una** sección «Actividad» con dos sub-vistas.

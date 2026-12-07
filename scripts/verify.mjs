@@ -40,7 +40,7 @@ function treeHash() {
 
 const PREPARE = 'pnpm exec nuxt prepare'
 const serial = process.env.VERIFY_SERIAL === '1'
-const STEPS = ['typecheck:tsc', 'lint', 'i18n:check'].map((label) => ({
+const STEPS = ['typecheck:tsc', 'lint', 'format:check', 'i18n:check'].map((label) => ({
   label,
   command: `pnpm run -s ${label}`,
 }))

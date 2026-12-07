@@ -717,45 +717,43 @@ function organizationChapter(context: Context): Content[] {
 
   // One card per area: its responsible beside the members who report to them, under the labels of
   // the two commissions they sit on.
-  const areaCards = organization.areas.map(
-    (area): Content => ({
-      columns: [
-        {
-          width: '40%',
-          stack: [
-            {
-              text: area.name.toLocaleUpperCase(model.language),
-              fontSize: 7.4,
-              bold: true,
-              color: RED,
-              characterSpacing: 0.2,
-              margin: [0, 0, 0, 5],
-            },
-            area.responsible
-              ? {
-                  columns: [
-                    {
-                      width: photoSize,
-                      stack: [
-                        imageOrPlaceholder(area.responsible.image, images, photoSize, photoSize),
-                      ],
-                    },
-                    { width: '*', stack: [personLine(area.responsible, true)] },
-                  ],
-                  columnGap: 7,
-                }
-              : { text: organization.noResponsible, fontSize: 8.4, color: MUTED },
-          ] as Content[],
-        },
-        {
-          width: '*',
-          stack: area.members.map((member) => personLine(member, false)),
-          margin: [0, 12, 0, 0],
-        },
-      ],
-      columnGap,
-    })
-  )
+  const areaCards = organization.areas.map((area): Content => ({
+    columns: [
+      {
+        width: '40%',
+        stack: [
+          {
+            text: area.name.toLocaleUpperCase(model.language),
+            fontSize: 7.4,
+            bold: true,
+            color: RED,
+            characterSpacing: 0.2,
+            margin: [0, 0, 0, 5],
+          },
+          area.responsible
+            ? {
+                columns: [
+                  {
+                    width: photoSize,
+                    stack: [
+                      imageOrPlaceholder(area.responsible.image, images, photoSize, photoSize),
+                    ],
+                  },
+                  { width: '*', stack: [personLine(area.responsible, true)] },
+                ],
+                columnGap: 7,
+              }
+            : { text: organization.noResponsible, fontSize: 8.4, color: MUTED },
+        ] as Content[],
+      },
+      {
+        width: '*',
+        stack: area.members.map((member) => personLine(member, false)),
+        margin: [0, 12, 0, 0],
+      },
+    ],
+    columnGap,
+  }))
 
   return [
     ...chapterHeading(model, 'organization'),
@@ -915,30 +913,28 @@ function faqChapter(context: Context): Content[] {
 
   return [
     ...chapterHeading(model, 'faq'),
-    ...faq.items.map(
-      (item): Content => ({
-        stack: [
-          { text: item.question, fontSize: 11, bold: true, margin: [0, 0, 0, 3] },
-          { text: item.answer, alignment: 'justify' },
-          ...(item.links ?? []).map(linkLine),
-          ...(item.list
-            ? [
-                {
-                  ul: item.list.map((entry) => ({
-                    text: [{ text: `${entry.term}: `, bold: true }, entry.text],
-                    alignment: 'justify',
-                    margin: [0, 2, 0, 0],
-                  })),
-                  markerColor: RED,
-                  margin: [0, 4, 0, 0],
-                },
-              ]
-            : []),
-        ] as Content[],
-        unbreakable: true,
-        margin: [0, 0, 0, 10],
-      })
-    ),
+    ...faq.items.map((item): Content => ({
+      stack: [
+        { text: item.question, fontSize: 11, bold: true, margin: [0, 0, 0, 3] },
+        { text: item.answer, alignment: 'justify' },
+        ...(item.links ?? []).map(linkLine),
+        ...(item.list
+          ? [
+              {
+                ul: item.list.map((entry) => ({
+                  text: [{ text: `${entry.term}: `, bold: true }, entry.text],
+                  alignment: 'justify',
+                  margin: [0, 2, 0, 0],
+                })),
+                markerColor: RED,
+                margin: [0, 4, 0, 0],
+              },
+            ]
+          : []),
+      ] as Content[],
+      unbreakable: true,
+      margin: [0, 0, 0, 10],
+    })),
     // The upcoming events stay on one page with their heading and the link to the rest.
     context.cards.keepTogether({
       stack: [
@@ -1007,39 +1003,37 @@ function contactSection(model: PressKitPdfModel, assets: PressKitPdfAssets): Con
               color: CREAM,
               margin: [0, 26, 0, 10],
             },
-            ...contact.people.map(
-              (person): Content => ({
-                stack: [
-                  {
-                    text: [
-                      { text: person.name, bold: true },
-                      { text: ` · ${person.role}`, opacity: 0.85 },
-                    ],
-                    fontSize: 10.4,
-                  },
-                  {
-                    text: [
-                      ...(person.email
-                        ? [{ text: person.email, link: `mailto:${person.email}` }]
-                        : []),
-                      ...(person.email && person.phone ? [{ text: '   ·   ' }] : []),
-                      ...(person.phone
-                        ? [
-                            {
-                              text: `${contact.phoneLabel}: ${person.phone}`,
-                              link: `tel:${person.phone.replace(/\s+/g, '')}`,
-                            },
-                          ]
-                        : []),
-                    ],
-                    fontSize: 9.4,
-                    margin: [0, 2, 0, 0],
-                  },
-                ],
-                color: CREAM,
-                margin: [0, 0, 0, 10],
-              })
-            ),
+            ...contact.people.map((person): Content => ({
+              stack: [
+                {
+                  text: [
+                    { text: person.name, bold: true },
+                    { text: ` · ${person.role}`, opacity: 0.85 },
+                  ],
+                  fontSize: 10.4,
+                },
+                {
+                  text: [
+                    ...(person.email
+                      ? [{ text: person.email, link: `mailto:${person.email}` }]
+                      : []),
+                    ...(person.email && person.phone ? [{ text: '   ·   ' }] : []),
+                    ...(person.phone
+                      ? [
+                          {
+                            text: `${contact.phoneLabel}: ${person.phone}`,
+                            link: `tel:${person.phone.replace(/\s+/g, '')}`,
+                          },
+                        ]
+                      : []),
+                  ],
+                  fontSize: 9.4,
+                  margin: [0, 2, 0, 0],
+                },
+              ],
+              color: CREAM,
+              margin: [0, 0, 0, 10],
+            })),
           ] as Content[])
         : []),
       {

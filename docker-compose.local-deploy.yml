@@ -55,13 +55,7 @@ services:
     image: postgres:18-alpine
     restart: unless-stopped
     command:
-      [
-        "postgres",
-        "-c",
-        "timezone=${TZ:-Europe/Madrid}",
-        "-c",
-        "log_timezone=${TZ:-Europe/Madrid}",
-      ]
+      ["postgres", "-c", "timezone=${TZ:-Europe/Madrid}", "-c", "log_timezone=${TZ:-Europe/Madrid}"]
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-creup}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-change-me}
@@ -84,12 +78,7 @@ services:
     restart: unless-stopped
     environment:
       REDIS_PASSWORD: ${REDIS_PASSWORD:-change-me-redis}
-    command:
-      [
-        "sh",
-        "-c",
-        'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"',
-      ]
+    command: ["sh", "-c", 'exec redis-server --appendonly yes --requirepass "$$REDIS_PASSWORD"']
     expose:
       - 6379
     volumes:

@@ -19,13 +19,16 @@ local setup and the ops scripts in [README.md](./README.md).
 
 - Package manager: **pnpm**, never npm or yarn.
 - There is no test suite yet. Before committing, run what CI runs. `pnpm verify` runs lint,
-  typecheck and the i18n check side by side after one `nuxt prepare` (`VERIFY_SERIAL=1` runs them
+  the format check, typecheck and the i18n check side by side after one `nuxt prepare` (`VERIFY_SERIAL=1` runs them
   one at a time); the build goes after it:
 
   ```bash
   pnpm verify && pnpm build
   ```
 
+- Formatting is oxfmt (`.oxfmtrc.json`, Tailwind classes sorted), run as `pnpm format` /
+  `pnpm format:check`. Both pass `--threads=1`: multi-threaded, oxfmt 0.81 with Tailwind sorting
+  segfaults now and then on Windows (after writing, so only the exit code is wrong).
 - The working copy is shared between Linux and Windows. `node_modules` holds one platform's
   native binaries, so after switching OS it needs `pnpm install` (on Windows, delete
   `node_modules/.package-map.json` and `node_modules/.pnpm-workspace-state-v1.json` first: the

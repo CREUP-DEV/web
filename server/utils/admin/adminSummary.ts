@@ -153,12 +153,10 @@ export async function getAdminDashboardSummary(event: H3Event) {
     .filter(isDefined)
     .sort((left, right) => right.updatedAt.getTime() - left.updatedAt.getTime())
     .slice(0, 8)
-    .map(
-      (item): DashboardRecentActivityItem => ({
-        ...item,
-        updatedAt: item.updatedAt.toISOString(),
-      })
-    )
+    .map((item): DashboardRecentActivityItem => ({
+      ...item,
+      updatedAt: item.updatedAt.toISOString(),
+    }))
 
   return {
     subscribers: {

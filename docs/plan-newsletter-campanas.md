@@ -13,7 +13,8 @@ ya publicadas en el sitio, las ordena, escribe una entradilla y envía un correo
 imagen de cada pieza, enlazando a la entrada correspondiente.
 
 **Dentro de alcance**
-- Modelo de datos nuevo (campañas + ítems + sus tablas de traducción) y migración *expand/contract*.
+
+- Modelo de datos nuevo (campañas + ítems + sus tablas de traducción) y migración _expand/contract_.
 - Renderizado del correo multi-idioma con el idioma del suscriptor y fallback a español.
 - CRUD de campañas en admin, con selectores de contenido de los tres tipos.
 - Previsualización fiel del correo y envío de prueba a una dirección.
@@ -23,6 +24,7 @@ imagen de cada pieza, enlazando a la entrada correspondiente.
 - Anclas y mejoras en las tarjetas de informes de áreas.
 
 **Fuera de alcance**
+
 - Suscripción, doble opt-in, consentimiento RGPD, tokens firmados y páginas de confirmación/baja:
   **no cambian de diseño**. La única excepción es un arreglo de idempotencia ya necesario hoy (§7.5).
 - Programación de envíos, segmentación de audiencia y píxel de apertura (§15).
@@ -37,27 +39,27 @@ formularios.
 
 ## 2. Decisiones cerradas
 
-| Tema | Decisión |
-|------|----------|
-| Cadencia | **Ad-hoc.** Desaparece `month_key`, su unicidad y el selector de mes. |
-| Histórico público | **Eliminado.** El apartado público conserva solo la suscripción. |
-| Histórico en admin | **Se conserva**, con estadísticas de entrega e interacción. |
-| Retrocompatibilidad de datos | **No hace falta.** Verificado: 13 ediciones cargadas, `sent_at` nulo en todas, 0 filas en `newsletter_deliveries`, 0 suscriptores. Nunca se ha enviado nada. |
-| Contenido localizado | **Tablas de traducción**, nunca columnas JSON (AGENTS.md:563). |
-| Idiomas | **Idioma del suscriptor con fallback a español**, por pieza. `subscriber.locale` nulo → `es`. |
-| PDFs antiguos | **Se borran**, ficheros y rutas, tras el rescate verificado de §3.1. |
-| Enlace de informes de área | **Ancla por área**: `…/informes/2026-02#area-<areaId>`. |
-| Apariciones en medios | **Entran.** El clic lleva a `/prensa/en-los-medios/<slug>`. |
-| Entradilla editorial | **Sí**, por idioma, con editor limitado y saneado obligatorio. |
-| Contenido despublicado antes del envío | **Avisa y bloquea**: 409 con las piezas afectadas. |
-| Cancelación de un envío | **Pausa inmutable.** Nunca se vuelve a borrador tras la primera entrega. |
-| Estrategia de migración | **Expand/contract.** Se crea lo nuevo sin borrar lo viejo; el borrado va en la fase 7. |
-| Previsualización | **Sí**, con selector de idioma y ancho. |
-| Envío de prueba | **Sí**, a una dirección que teclea el admin. |
-| Métricas de apertura | **No.** Sin píxel de seguimiento (§9.3). |
-| Conteo de clics | **Agregado y anónimo**: el enlace lleva campaña + pieza, nunca destinatario. |
-| Atribución de bajas | **Contador agregado en la campaña**, con HMAC de atribución firmado aparte. Sin `campaign_id` en el evento nominal (§7.5). |
-| Semántica de `sent_at` | **Campaña terminada sin pendientes.** Una tanda con fallidos acaba en `failed`, no en `sent` (§4.6). |
+| Tema                                   | Decisión                                                                                                                                                     |
+| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Cadencia                               | **Ad-hoc.** Desaparece `month_key`, su unicidad y el selector de mes.                                                                                        |
+| Histórico público                      | **Eliminado.** El apartado público conserva solo la suscripción.                                                                                             |
+| Histórico en admin                     | **Se conserva**, con estadísticas de entrega e interacción.                                                                                                  |
+| Retrocompatibilidad de datos           | **No hace falta.** Verificado: 13 ediciones cargadas, `sent_at` nulo en todas, 0 filas en `newsletter_deliveries`, 0 suscriptores. Nunca se ha enviado nada. |
+| Contenido localizado                   | **Tablas de traducción**, nunca columnas JSON (AGENTS.md:563).                                                                                               |
+| Idiomas                                | **Idioma del suscriptor con fallback a español**, por pieza. `subscriber.locale` nulo → `es`.                                                                |
+| PDFs antiguos                          | **Se borran**, ficheros y rutas, tras el rescate verificado de §3.1.                                                                                         |
+| Enlace de informes de área             | **Ancla por área**: `…/informes/2026-02#area-<areaId>`.                                                                                                      |
+| Apariciones en medios                  | **Entran.** El clic lleva a `/prensa/en-los-medios/<slug>`.                                                                                                  |
+| Entradilla editorial                   | **Sí**, por idioma, con editor limitado y saneado obligatorio.                                                                                               |
+| Contenido despublicado antes del envío | **Avisa y bloquea**: 409 con las piezas afectadas.                                                                                                           |
+| Cancelación de un envío                | **Pausa inmutable.** Nunca se vuelve a borrador tras la primera entrega.                                                                                     |
+| Estrategia de migración                | **Expand/contract.** Se crea lo nuevo sin borrar lo viejo; el borrado va en la fase 7.                                                                       |
+| Previsualización                       | **Sí**, con selector de idioma y ancho.                                                                                                                      |
+| Envío de prueba                        | **Sí**, a una dirección que teclea el admin.                                                                                                                 |
+| Métricas de apertura                   | **No.** Sin píxel de seguimiento (§9.3).                                                                                                                     |
+| Conteo de clics                        | **Agregado y anónimo**: el enlace lleva campaña + pieza, nunca destinatario.                                                                                 |
+| Atribución de bajas                    | **Contador agregado en la campaña**, con HMAC de atribución firmado aparte. Sin `campaign_id` en el evento nominal (§7.5).                                   |
+| Semántica de `sent_at`                 | **Campaña terminada sin pendientes.** Una tanda con fallidos acaba en `failed`, no en `sent` (§4.6).                                                         |
 
 ---
 
@@ -89,7 +91,7 @@ Que la guarda impida borrar entregas registradas no convierte esa fase en revers
 uniforme para los tres tipos de prensa:
 
 ```ts
-`${PRESS_ARTICLE_PUBLIC_LIST_PATHS[article.type]}/${article.slug}`
+;`${PRESS_ARTICLE_PUBLIC_LIST_PATHS[article.type]}/${article.slug}`
 ```
 
 No hay caso especial que programar.
@@ -344,19 +346,19 @@ De ahí que el resultado de una tanda con fallos sea `failed`, no `sent`.
 
 #### Transiciones
 
-| Desde | Acción | Hacia | Notas |
-|---|---|---|---|
-| `draft` | editar textos, ítems u orden | `draft` | bloqueo optimista sobre la campaña |
-| `draft` | enviar | `queued` | valida, congela snapshot, reclama token (§7.3) |
-| `queued` | el worker toma el job | `sending` | |
-| `queued` | falló el encolado en BullMQ | `queued` | recuperable por el barrido (§7.4) |
-| `sending` | termina **sin entregas en `failed` ni `queued`** | `sent` | fija `sent_at`, libera token. Terminal. |
-| `sending` | termina **quedando entregas en `failed`** | `failed` | libera token, `sent_at` sigue nulo |
-| `sending` | error irrecuperable del run | `failed` | igual que arriba |
-| `queued` / `sending` | cancelar | `paused` | las entregas `sending` vuelven a `queued` (`requeueSendingNewsletterDeliveries`) |
-| `paused` | reanudar | `queued` | **solo las pendientes**; el snapshot no se recalcula |
-| `failed` | reenviar a fallidos | `queued` | `resetNewsletterDeliveryRetryState` sobre las `failed`; vuelve a reclamar token |
-| `sent` | — | — | **estado terminal**: no admite reenvío ni reanudación |
+| Desde                | Acción                                           | Hacia     | Notas                                                                            |
+| -------------------- | ------------------------------------------------ | --------- | -------------------------------------------------------------------------------- |
+| `draft`              | editar textos, ítems u orden                     | `draft`   | bloqueo optimista sobre la campaña                                               |
+| `draft`              | enviar                                           | `queued`  | valida, congela snapshot, reclama token (§7.3)                                   |
+| `queued`             | el worker toma el job                            | `sending` |                                                                                  |
+| `queued`             | falló el encolado en BullMQ                      | `queued`  | recuperable por el barrido (§7.4)                                                |
+| `sending`            | termina **sin entregas en `failed` ni `queued`** | `sent`    | fija `sent_at`, libera token. Terminal.                                          |
+| `sending`            | termina **quedando entregas en `failed`**        | `failed`  | libera token, `sent_at` sigue nulo                                               |
+| `sending`            | error irrecuperable del run                      | `failed`  | igual que arriba                                                                 |
+| `queued` / `sending` | cancelar                                         | `paused`  | las entregas `sending` vuelven a `queued` (`requeueSendingNewsletterDeliveries`) |
+| `paused`             | reanudar                                         | `queued`  | **solo las pendientes**; el snapshot no se recalcula                             |
+| `failed`             | reenviar a fallidos                              | `queued`  | `resetNewsletterDeliveryRetryState` sobre las `failed`; vuelve a reclamar token  |
+| `sent`               | —                                                | —         | **estado terminal**: no admite reenvío ni reanudación                            |
 
 Las tres transiciones que devuelven a `queued` funcionan con el lease **sin modificarlo**: por la
 primera equivalencia de §4.1, `paused` y `failed` tienen `sent_at` nulo, que es lo único que el
@@ -385,6 +387,7 @@ lease exige.
   - La transición a `sending` la hace el worker al empezar el run, en una sola actualización.
 
   Los CHECK de §4.1 hacen que cualquier olvido falle en la base de datos en vez de divergir.
+
 - **La cancelación gana la carrera contra el cierre del run.** Si un admin cancela mientras el worker
   termina, `releaseNewsletterDeliveryWorker` no encuentra su token —ya es nulo— y su actualización
   no hace nada, así que `paused` no se pisa. Es el comportamiento actual y hay que conservarlo: la
@@ -395,7 +398,7 @@ lease exige.
 Es la `newsletter_deliveries` de siempre con `newsletter_id` sustituido por `campaign_id`, apuntando
 a `newsletter_campaigns`. El resto (status, attempts, lastError, índices, CHECK) queda igual.
 
-**Nombre distinto a propósito.** Durante el *expand* (§4.9) la tabla antigua sigue en pie ocupando
+**Nombre distinto a propósito.** Durante el _expand_ (§4.9) la tabla antigua sigue en pie ocupando
 el nombre `newsletter_deliveries`, así que la nueva nace ya con el suyo definitivo. En la fase 7 se
 elimina la antigua y **no hay renombrado posterior**: `newsletter_campaign_deliveries` es el nombre
 final.
@@ -445,15 +448,15 @@ copia de la base de datos antes de aplicar esta migración en producción (§3.1
 
 Sin esto, cada tipo se implementa a ojo. Para cada locale del snapshot:
 
-| Campo | `press` | `activity` | `area_report` |
-|---|---|---|---|
-| `title` | `press_article_translations.title` | `activity_entry_translations.title` | **nombre del área** desde `areaNameSnapshot` (no hay título propio) |
-| `excerpt` | `description` | `excerpt` | **no existe**: `excerpt_override` del admin o, si falta, texto extraído de `contentHtml` truncado a ~200 caracteres en límite de palabra |
-| `imagePath` | `press_articles.image` | `activity_entries.image` | `area_reports.image` |
-| imagen por defecto | `('press', <type>)` | `('activity', 'entry')` | `('area_report', 'report')` |
-| `imageAlt` | `translations.alt` | `translations.alt` | `translations.alt` |
-| `dateLabel` | `published_at` | `start_date` (+ `end_date` si hay rango) | etiqueta de la edición (`covers_from`…`month_key`) |
-| `targetPath` | `PRESS_ARTICLE_PUBLIC_LIST_PATHS[type]/<slug>` | `${ACTIVITY_PUBLIC_BASE_PATH}/<slug>` | `${AREA_REPORTS_PUBLIC_BASE_PATH}/<monthKey>#area-<areaId>` |
+| Campo              | `press`                                        | `activity`                               | `area_report`                                                                                                                            |
+| ------------------ | ---------------------------------------------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `title`            | `press_article_translations.title`             | `activity_entry_translations.title`      | **nombre del área** desde `areaNameSnapshot` (no hay título propio)                                                                      |
+| `excerpt`          | `description`                                  | `excerpt`                                | **no existe**: `excerpt_override` del admin o, si falta, texto extraído de `contentHtml` truncado a ~200 caracteres en límite de palabra |
+| `imagePath`        | `press_articles.image`                         | `activity_entries.image`                 | `area_reports.image`                                                                                                                     |
+| imagen por defecto | `('press', <type>)`                            | `('activity', 'entry')`                  | `('area_report', 'report')`                                                                                                              |
+| `imageAlt`         | `translations.alt`                             | `translations.alt`                       | `translations.alt`                                                                                                                       |
+| `dateLabel`        | `published_at`                                 | `start_date` (+ `end_date` si hay rango) | etiqueta de la edición (`covers_from`…`month_key`)                                                                                       |
+| `targetPath`       | `PRESS_ARTICLE_PUBLIC_LIST_PATHS[type]/<slug>` | `${ACTIVITY_PUBLIC_BASE_PATH}/<slug>`    | `${AREA_REPORTS_PUBLIC_BASE_PATH}/<monthKey>#area-<areaId>`                                                                              |
 
 **Imágenes por defecto**: se resuelven **al congelar**, no al renderizar. Una campaña enviada no
 debe cambiar de aspecto porque un admin suba luego otra imagen por defecto.
@@ -532,14 +535,14 @@ recibe la etiqueta, no el código.
 
 Regla explícita por campo, porque aquí se mezcla texto de admin con contenido de la base de datos:
 
-| Campo | Tratamiento |
-|---|---|
-| `subject` | `escapeHtml` en el HTML; **sin escapar** en la cabecera del correo (lo codifica nodemailer) |
-| `preheader` | `escapeHtml` |
-| `introHtml` | `sanitizeNewsletterIntroHtml` (§4.2) al guardar **y** al renderizar |
-| `title`, `excerpt`, `dateLabel` | `escapeHtml` |
-| `imageAlt` | `escapeHtmlForAttribute` |
-| URLs (`src`, `href`) | construidas por código, `escapeHtmlForAttribute` |
+| Campo                           | Tratamiento                                                                                 |
+| ------------------------------- | ------------------------------------------------------------------------------------------- |
+| `subject`                       | `escapeHtml` en el HTML; **sin escapar** en la cabecera del correo (lo codifica nodemailer) |
+| `preheader`                     | `escapeHtml`                                                                                |
+| `introHtml`                     | `sanitizeNewsletterIntroHtml` (§4.2) al guardar **y** al renderizar                         |
+| `title`, `excerpt`, `dateLabel` | `escapeHtml`                                                                                |
+| `imageAlt`                      | `escapeHtmlForAttribute`                                                                    |
+| URLs (`src`, `href`)            | construidas por código, `escapeHtmlForAttribute`                                            |
 
 El texto plano de la entradilla se deriva del HTML **ya saneado** (quitar etiquetas, conservar los
 href como texto entre paréntesis), nunca del HTML crudo.
@@ -603,14 +606,14 @@ Gmail o Yahoo emiten bajas legítimas de destinatarios distintos desde un puñad
 cualquier umbral por IP acaba estrangulando bajas reales. La clave tiene que ser la suscripción, no
 el origen:
 
-| Vía | Espacio de nombres | Clave efectiva | Máximo | Ventana |
-|---|---|---|---|---|
-| Humana (token en cuerpo) | `newsletter-unsubscribe` | IP | 10 | 15 min |
-| RFC 8058 (token en query) | `newsletter-unsubscribe-oneclick:<sha256(token)>` | token | 10 | 15 min |
+| Vía                       | Espacio de nombres                                | Clave efectiva | Máximo | Ventana |
+| ------------------------- | ------------------------------------------------- | -------------- | ------ | ------- |
+| Humana (token en cuerpo)  | `newsletter-unsubscribe`                          | IP             | 10     | 15 min  |
+| RFC 8058 (token en query) | `newsletter-unsubscribe-oneclick:<sha256(token)>` | token          | 10     | 15 min  |
 
 Así caben miles de bajas simultáneas desde la misma infraestructura y se frena la repetición abusiva
 sobre una misma suscripción. **El token nunca va en claro en la clave de Redis**: se guarda su
-SHA-256. Ambas vías siguen siendo *fail-open* si Redis cae; el token firmado es la autorización real
+SHA-256. Ambas vías siguen siendo _fail-open_ si Redis cae; el token firmado es la autorización real
 y el límite solo frena el ruido.
 
 **Control de tamaño**: al construir cada render se mide el tamaño real en bytes del HTML. Aviso en
@@ -632,20 +635,20 @@ Dos detalles que cambian el resultado:
 
 ### 7.1 Admin — campañas
 
-| Método y ruta | Función |
-|---|---|
-| `GET /api/admin/newsletter/campaigns` | Listado paginado con estado y métricas resumidas. |
-| `POST /api/admin/newsletter/campaigns` | Crea borrador. |
-| `GET /api/admin/newsletter/campaigns/[id]` | Campaña + traducciones + ítems + estadísticas. |
-| `PUT /api/admin/newsletter/campaigns/[id]` | Traducciones. Solo en `draft`. |
-| `DELETE /api/admin/newsletter/campaigns/[id]` | Solo `draft`. |
-| `PUT /api/admin/newsletter/campaigns/[id]/items` | Reemplaza la lista de ítems, su orden y sus overrides. |
-| `POST /api/admin/newsletter/campaigns/[id]/duplicate` | Copia traducciones e ítems a un borrador nuevo. |
-| `GET /api/admin/newsletter/campaigns/[id]/preview?locale=` | Devuelve `text/html`. |
-| `POST /api/admin/newsletter/campaigns/[id]/test-send` | Envía una prueba a una dirección. |
-| `POST /api/admin/newsletter/campaigns/[id]/send` | Valida, congela y encola. |
-| `DELETE /api/admin/newsletter/campaigns/[id]/send` | Cancela → `paused`. |
-| `POST /api/admin/newsletter/campaigns/[id]/resume` | Reanuda → `queued`. **Dos cuerpos tras un mismo endpoint** (§4.6): desde `paused` solo reclama el lease, porque las entregas ya están en `queued`; desde `failed` aplica antes `resetNewsletterDeliveryRetryState` a las entregas en `failed`. Rechaza cualquier otro estado. |
+| Método y ruta                                              | Función                                                                                                                                                                                                                                                                       |
+| ---------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /api/admin/newsletter/campaigns`                      | Listado paginado con estado y métricas resumidas.                                                                                                                                                                                                                             |
+| `POST /api/admin/newsletter/campaigns`                     | Crea borrador.                                                                                                                                                                                                                                                                |
+| `GET /api/admin/newsletter/campaigns/[id]`                 | Campaña + traducciones + ítems + estadísticas.                                                                                                                                                                                                                                |
+| `PUT /api/admin/newsletter/campaigns/[id]`                 | Traducciones. Solo en `draft`.                                                                                                                                                                                                                                                |
+| `DELETE /api/admin/newsletter/campaigns/[id]`              | Solo `draft`.                                                                                                                                                                                                                                                                 |
+| `PUT /api/admin/newsletter/campaigns/[id]/items`           | Reemplaza la lista de ítems, su orden y sus overrides.                                                                                                                                                                                                                        |
+| `POST /api/admin/newsletter/campaigns/[id]/duplicate`      | Copia traducciones e ítems a un borrador nuevo.                                                                                                                                                                                                                               |
+| `GET /api/admin/newsletter/campaigns/[id]/preview?locale=` | Devuelve `text/html`.                                                                                                                                                                                                                                                         |
+| `POST /api/admin/newsletter/campaigns/[id]/test-send`      | Envía una prueba a una dirección.                                                                                                                                                                                                                                             |
+| `POST /api/admin/newsletter/campaigns/[id]/send`           | Valida, congela y encola.                                                                                                                                                                                                                                                     |
+| `DELETE /api/admin/newsletter/campaigns/[id]/send`         | Cancela → `paused`.                                                                                                                                                                                                                                                           |
+| `POST /api/admin/newsletter/campaigns/[id]/resume`         | Reanuda → `queued`. **Dos cuerpos tras un mismo endpoint** (§4.6): desde `paused` solo reclama el lease, porque las entregas ya están en `queued`; desde `failed` aplica antes `resetNewsletterDeliveryRetryState` a las entregas en `failed`. Rechaza cualquier otro estado. |
 
 **`PUT …/items` es una mutación del padre.** Recibe el `updatedAt` de la **campaña**, bloquea la
 campaña, valida la secuencia de `position` y **actualiza el `updatedAt` de la campaña**. Sin esto,
@@ -663,11 +666,11 @@ snapshot, ni el estado, ni las métricas.
 **Corrección sobre la versión anterior de este plan.** Ni el buscador ni el «desde» funcionan igual
 en los tres tipos:
 
-| Tipo | Buscador | Fecha para «desde» |
-|---|---|---|
-| `press` | trigram sobre `title` y `description` (`idx_press_article_translations_{title,description}_trgm`) | `published_at` |
-| `activity` | trigram sobre `title` y `excerpt` (`idx_activity_entry_translations_{title,excerpt}_trgm`) | `created_at` |
-| `area_report` | **no hay índice trigram**: `area_report_translations` no tiene ni título ni extracto. Se busca por **nombre de área** (sobre `area_name_snapshot`) y por mes de la edición | `created_at` |
+| Tipo          | Buscador                                                                                                                                                                   | Fecha para «desde» |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------ |
+| `press`       | trigram sobre `title` y `description` (`idx_press_article_translations_{title,description}_trgm`)                                                                          | `published_at`     |
+| `activity`    | trigram sobre `title` y `excerpt` (`idx_activity_entry_translations_{title,excerpt}_trgm`)                                                                                 | `created_at`       |
+| `area_report` | **no hay índice trigram**: `area_report_translations` no tiene ni título ni extracto. Se busca por **nombre de área** (sobre `area_name_snapshot`) y por mes de la edición | `created_at`       |
 
 Y la acción no puede llamarse «publicado desde el último envío», porque solo prensa tiene fecha de
 publicación: `activity_entries.start_date` es la fecha **del evento** y
@@ -731,7 +734,7 @@ La red es `processPendingNewsletterDeliveries`, que ya existe y se ejecuta al ar
 Busca exactamente el caso que nos ocupa —`worker_token IS NOT NULL AND sent_at IS NULL`— y **ejecuta
 el run en el propio proceso**, no lo reencola en BullMQ.
 
-Precisión: eso **no** la hace independiente de Redis. El *procesamiento* es local, pero el disparador
+Precisión: eso **no** la hace independiente de Redis. El _procesamiento_ es local, pero el disparador
 periódico es un job de BullMQ, que vive en Redis. La garantía real —y es la que importa— es que la
 campaña queda en un estado del que se recupera **en cuanto Redis vuelve**, sin intervención manual y
 sin haber perdido el snapshot.
@@ -765,9 +768,9 @@ Queda simétrico con `performNewsletterConfirmAction`, que ya lo hace bien.
 El contador de §9.2 no se llena solo. Hacen falta **dos URLs por destinatario**, ambas con los
 mismos tres parámetros:
 
-| Uso | URL |
-|---|---|
-| Enlace visible del pie | `/desuscribirse?token=…&c=<campaignId>&a=<attribution>` |
+| Uso                                    | URL                                                                  |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| Enlace visible del pie                 | `/desuscribirse?token=…&c=<campaignId>&a=<attribution>`              |
 | Cabecera `List-Unsubscribe` (RFC 8058) | `/api/newsletter-unsubscribe?token=…&c=<campaignId>&a=<attribution>` |
 
 Y **tres cambios que la versión anterior de este plan daba por inexistentes**:
@@ -830,7 +833,7 @@ métrica nunca puede impedir que alguien se dé de baja.
 - **La consulta lleva las dos condiciones**: `WHERE id = :itemId AND campaign_id = :campaignId`.
   Con solo el id del ítem, un `campaignId` cualquiera contaría clics en la campaña equivocada.
 - **Localización: `buildLocalizedPathFromLocale`, no `buildLocalizedPath`.** El segundo saca el
-  idioma del *request* (`getRequestLocaleContext`), y `/nl/c/…` no lleva prefijo de idioma, así que
+  idioma del _request_ (`getRequestLocaleContext`), y `/nl/c/…` no lleva prefijo de idioma, así que
   resolvería español ignorando `l=en`. La forma correcta —con el precedente exacto en
   `newsletterSubscribers.ts:278`— es:
 
@@ -843,7 +846,7 @@ métrica nunca puede impedir que alguien se dé de baja.
 - Si la campaña o el ítem no existen, **redirigir a la home**, no devolver 500: el enlace vive en
   correos que ya no se pueden corregir.
 
-**Política de abuso.** «Sin límite» no vale: aunque el peor daño *funcional* sea un contador
+**Política de abuso.** «Sin límite» no vale: aunque el peor daño _funcional_ sea un contador
 inflado, cada petición es un `UPDATE` con su WAL, su lock de fila y su conexión del pool. Sin
 protección, la ruta es un amplificador de escritura sin autenticar. Pero un límite por IP a secas
 tampoco sirve: un escáner corporativo visita legítimamente todas las piezas de un correo desde la
@@ -861,6 +864,7 @@ misma IP. La política es:
    añadir el ítem es un **espacio de nombres dinámico**, `newsletter-click:${itemId}`, y hay que
    validar el formato del id con Zod **antes** de componerlo, o el parámetro de ruta acaba dentro de
    una clave de Redis sin filtrar.
+
 3. Umbral amplio —del orden de 30 por IP y pieza en 15 minutos— y **fail-open si Redis cae**, que es
    el comportamiento que `enforceRateLimit` ya tiene documentado.
 
@@ -1075,21 +1079,21 @@ Lista corta a propósito: la invitación a mejorar no debería convertirse en un
 
 ## 13. Fases de implementación
 
-Con la estrategia *expand/contract*, cada fase deja `pnpm build`, `typecheck`, `lint` e `i18n:check`
+Con la estrategia _expand/contract_, cada fase deja `pnpm build`, `typecheck`, `lint` e `i18n:check`
 en verde **y el admin de newsletter antiguo funcionando** hasta que lo sustituye el nuevo.
 
-| Fase | Contenido |
-|---|---|
-| **0** | Rescate de PDFs y portadas, con verificación por checksum (§3.1). Bloqueante e irreversible. |
-| **1** | *Expand*: crear tablas nuevas sin borrar nada (§4.9). |
-| **2** | Renderizado del correo: plantilla, etiquetas BCP 47, escapado/saneado, textos de servidor, texto plano, exportar `buildEmailLayout` (§6). |
-| **3** | CRUD de campañas, traducciones, ítems y selectores de contenido (§7.1, §7.2, §8.1, §8.2). |
-| **4** | Previsualización y envío de prueba, con la regla de CSP acotada (§8.3, §8.4). |
+| Fase  | Contenido                                                                                                                                                                                                   |
+| ----- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **0** | Rescate de PDFs y portadas, con verificación por checksum (§3.1). Bloqueante e irreversible.                                                                                                                |
+| **1** | _Expand_: crear tablas nuevas sin borrar nada (§4.9).                                                                                                                                                       |
+| **2** | Renderizado del correo: plantilla, etiquetas BCP 47, escapado/saneado, textos de servidor, texto plano, exportar `buildEmailLayout` (§6).                                                                   |
+| **3** | CRUD de campañas, traducciones, ítems y selectores de contenido (§7.1, §7.2, §8.1, §8.2).                                                                                                                   |
+| **4** | Previsualización y envío de prueba, con la regla de CSP acotada (§8.3, §8.4).                                                                                                                               |
 | **5** | Pipeline: repunte a campañas, bloqueo de filas y validación, congelado del snapshot, frontera con BullMQ, extensión del recolector de assets y arreglo de idempotencia de la baja (§4.5, §7.3, §7.4, §7.5). |
-| **6** | Ruta de clic, contadores y pantallas de estadísticas (§7.6, §9). |
-| **7** | *Contract*: desmantelamiento completo, incluido el `DROP` con guarda dentro de la migración (§4.9, §10). |
-| **8** | Anclas y mejoras en tarjetas de informes (§11). |
-| **9** | Paridad i18n, QA completo y limpieza de comentarios obsoletos. |
+| **6** | Ruta de clic, contadores y pantallas de estadísticas (§7.6, §9).                                                                                                                                            |
+| **7** | _Contract_: desmantelamiento completo, incluido el `DROP` con guarda dentro de la migración (§4.9, §10).                                                                                                    |
+| **8** | Anclas y mejoras en tarjetas de informes (§11).                                                                                                                                                             |
+| **9** | Paridad i18n, QA completo y limpieza de comentarios obsoletos.                                                                                                                                              |
 
 **Pruebas que no pueden faltar** (fases 5 y 6):
 
@@ -1120,6 +1124,7 @@ Recordatorios del repo: gestor **pnpm**, commits **sin firmar** y **sin `Co-Auth
 ## 14. Checklist de ficheros
 
 **Nuevos**
+
 ```
 server/utils/email/newsletterCampaignTemplate.ts
 server/utils/locale/newsletterEmailMessages.ts
@@ -1137,6 +1142,7 @@ drizzle/00XX_drop_newsletter_pdf.sql                 (fase 7, contract, con guar
 ```
 
 **Modificados**
+
 ```
 server/db/schema/newsletter.ts
 server/db/schema/shared.ts                           (CHECK de site_default_images + comentario)

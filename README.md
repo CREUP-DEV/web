@@ -134,19 +134,20 @@ En resumen:
 
 ## Scripts útiles
 
-| Script                        | Descripción                                            |
-| ----------------------------- | ------------------------------------------------------ |
-| `pnpm dev`                    | Servidor de desarrollo                                 |
-| `pnpm build`                  | Construir para producción                              |
-| `pnpm preview`                | Previsualizar build                                    |
-| `pnpm lint` / `pnpm lint:fix` | Lint                                                   |
-| `pnpm i18n:check`             | Verifica paridad de claves de cada idioma vs `es.json`  |
-| `pnpm i18n:audit-identical`   | Detecta valores idénticos a `es.json` (por defecto `en`)|
-| `pnpm db:generate`            | Genera migración tras cambios en el esquema            |
-| `pnpm db:migrate`             | Aplica migraciones pendientes                          |
-| `pnpm db:studio`              | Abre Drizzle Studio                                    |
-| `pnpm db:seed`                | Carga datos de prueba (destructivo)                    |
-| `pnpm db:seed:content`        | Backfill idempotente de traducciones de contenido      |
+| Script                              | Descripción                                              |
+| ----------------------------------- | -------------------------------------------------------- |
+| `pnpm dev`                          | Servidor de desarrollo                                   |
+| `pnpm build`                        | Construir para producción                                |
+| `pnpm preview`                      | Previsualizar build                                      |
+| `pnpm lint` / `pnpm lint:fix`       | Lint                                                     |
+| `pnpm format` / `pnpm format:check` | Formatea con oxfmt / comprueba el formato                |
+| `pnpm i18n:check`                   | Verifica paridad de claves de cada idioma vs `es.json`   |
+| `pnpm i18n:audit-identical`         | Detecta valores idénticos a `es.json` (por defecto `en`) |
+| `pnpm db:generate`                  | Genera migración tras cambios en el esquema              |
+| `pnpm db:migrate`                   | Aplica migraciones pendientes                            |
+| `pnpm db:studio`                    | Abre Drizzle Studio                                      |
+| `pnpm db:seed`                      | Carga datos de prueba (destructivo)                      |
+| `pnpm db:seed:content`              | Backfill idempotente de traducciones de contenido        |
 
 ## Servicios locales
 

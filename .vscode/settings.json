@@ -5,16 +5,16 @@
   "editor.quickSuggestions": {
     "strings": "on"
   },
-  // Use Prettier for formatting, not ESLint
-  "editor.defaultFormatter": "esbenp.prettier-vscode",
+  // Format with oxfmt through the Oxc extension (it runs the project's `oxfmt --lsp`), not ESLint
+  "editor.defaultFormatter": "oxc.oxc-vscode",
   "[javascript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "[typescript]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "[vue]": {
-    "editor.defaultFormatter": "esbenp.prettier-vscode"
+    "editor.defaultFormatter": "oxc.oxc-vscode"
   },
   "editor.codeActionsOnSave": {
     "source.fixAll.eslint": "always"

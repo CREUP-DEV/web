@@ -159,14 +159,14 @@ docker compose up -d app
 > que mueve el contenido, no la carpeta (un `mv` de la carpeta sobre una que ya existe la anida
 > dentro):
 >
->   ```bash
->   mkdir -p data/public-uploads/prensa/actividad/imagenes data/public-uploads/prensa/informes-areas/imagenes
->   mv data/public-uploads/transparencia/actividad/imagenes/*      data/public-uploads/prensa/actividad/imagenes/
->   mv data/public-uploads/transparencia/informes-areas/imagenes/* data/public-uploads/prensa/informes-areas/imagenes/
->   ```
+> ```bash
+> mkdir -p data/public-uploads/prensa/actividad/imagenes data/public-uploads/prensa/informes-areas/imagenes
+> mv data/public-uploads/transparencia/actividad/imagenes/*      data/public-uploads/prensa/actividad/imagenes/
+> mv data/public-uploads/transparencia/informes-areas/imagenes/* data/public-uploads/prensa/informes-areas/imagenes/
+> ```
 >
->   Migrar antes de mover deja la base de datos apuntando a `/prensa/...` con los ficheros aún en
->   `/transparencia/...`: todas las imágenes dan 404 en ese intervalo.
+> Migrar antes de mover deja la base de datos apuntando a `/prensa/...` con los ficheros aún en
+> `/transparencia/...`: todas las imágenes dan 404 en ese intervalo.
 
 ### 3b. Copiar los archivos del proyecto al VPS
 
@@ -549,14 +549,14 @@ Para cada nueva versión:
 bash ./deploy.sh
 ```
 
-Mientras `pnpm verify` comprueba el árbol (lint, tipos e i18n, en paralelo), el script construye la imagen en segundo plano en el Docker local, y solo la sube a GHCR cuando las dos cosas han ido bien: nada que falle la verificación llega al registro. Si `pnpm verify` ya pasó sobre ese mismo árbol (un deploy que falló en el VPS y se repite, o un verify lanzado a mano justo antes), no lo repite. Variables útiles:
+Mientras `pnpm verify` comprueba el árbol (lint, formato, tipos e i18n, en paralelo), el script construye la imagen en segundo plano en el Docker local, y solo la sube a GHCR cuando las dos cosas han ido bien: nada que falle la verificación llega al registro. Si `pnpm verify` ya pasó sobre ese mismo árbol (un deploy que falló en el VPS y se repite, o un verify lanzado a mano justo antes), no lo repite. Variables útiles:
 
-| Variable | Efecto |
-| --- | --- |
-| `DEPLOY_SKIP_VERIFY=1` | no ejecuta `pnpm verify` |
-| `DEPLOY_REVERIFY=1` | lo ejecuta aunque ya pasara sobre este árbol |
+| Variable                      | Efecto                                                                                  |
+| ----------------------------- | --------------------------------------------------------------------------------------- |
+| `DEPLOY_SKIP_VERIFY=1`        | no ejecuta `pnpm verify`                                                                |
+| `DEPLOY_REVERIFY=1`           | lo ejecuta aunque ya pasara sobre este árbol                                            |
 | `DEPLOY_BUILD_AFTER_VERIFY=1` | construye la imagen después de verificar, no a la vez (para un equipo justo de memoria) |
-| `DEPLOY_SKIP_BUILD=1` | despliega `IMAGE`/`IMAGE_TAG` sin construirla; tiene que estar ya en el registro |
+| `DEPLOY_SKIP_BUILD=1`         | despliega `IMAGE`/`IMAGE_TAG` sin construirla; tiene que estar ya en el registro        |
 
 El script aplica las migraciones antes de recrear el contenedor de la app, por lo que no hay ventana de tiempo en que el nuevo código corra contra un esquema antiguo. Justo antes de migrar hace un `pg_dump -Fc` de la base de datos de la web (su nombre sale del `DATABASE_URL` de `PROD_ENV_FILE`, por defecto `web/.env` dentro de `COMPOSE_DIR`, igual que en `clone-prod-db.sh`) en `DEPLOY_DUMP_DIR` (por defecto `backups/db`, relativo a `COMPOSE_DIR`), como `<bd>-predeploy-<fecha UTC>.dump`, y conserva los últimos `DEPLOY_DUMP_RETENTION` (10). Sin dump no hay migración: si `pg_dump` falla, el despliegue se detiene antes de tocar el esquema. Si la app no arranca sano después de migrar, el script dice qué dump usar y si `rollback.sh` lo va a rechazar.
 

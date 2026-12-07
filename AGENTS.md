@@ -514,10 +514,9 @@ Template pattern:
   <div v-if="isLoading" aria-hidden="true"><!-- skeletons --></div>
   <div v-else-if="error"><!-- error state --></div>
   <div v-else-if="!items.length"><!-- empty state --></div>
-  <TransitionGroup
-    v-else
-    :class="isRefreshing ? 'opacity-60 transition-opacity duration-200' : ''"
-  ><!-- items --></TransitionGroup>
+  <TransitionGroup v-else :class="isRefreshing ? 'opacity-60 transition-opacity duration-200' : ''"
+    ><!-- items --></TransitionGroup
+  >
 </div>
 ```
 
@@ -662,6 +661,7 @@ Pattern for locale-dependent detail pages:
 See `app/pages/prensa/comunicados/[slug].vue` for full reference implementation.
 
 **Ownership:** split the `useLocaleHead({ seo: true })` output between the two files so nothing is emitted twice:
+
 - `app/app.vue` owns `htmlAttrs` and the locale **meta** (`og:locale`, `og:locale:alternate` — already in correct OG format from `useLocaleHead`; do not add them manually). It drops `canonical` and `alternate` **links** from its spread.
 - `app/layouts/default.vue` owns the i18n canonical + `rel="alternate"` hreflang **links** only (returns just `link`, never `...resolvedHead`), so the detail-page alternate override (`seo-alternate-links-override`) wins and ES-only pages don't leak a `hreflang="en"` entry.
 
@@ -875,6 +875,6 @@ perf: reduce admin dashboard SSR requests
 - Skeleton loaders and error states present for async sections.
 - New dropdowns, modals or client-only content stay reachable in web archives (SSR link or `archived:` stand-in).
 - Accessibility verified (semantic HTML, keyboard nav, `alt` text).
-- Lint passes (`pnpm lint:fix`).
+- Lint passes (`pnpm lint:fix`) and the code is formatted (`pnpm format`; oxfmt).
 - i18n key parity verified (`pnpm i18n:check`).
 - If DB schema changed: migration generated and applied.
