@@ -29,6 +29,13 @@ const name = computed(
   () => user.value?.name?.trim() || user.value?.email || t('admin.layout.adminTitle')
 )
 const email = computed(() => user.value?.email ?? '')
+/**
+ * What the button shows (name, then email) is part of its accessible name, so that voice control
+ * ("click <the name>") and screen readers match what is on screen (WCAG 2.5.3, label in name).
+ */
+const visibleLabel = computed(() =>
+  email.value && email.value !== name.value ? `${name.value}, ${email.value}` : name.value
+)
 
 /** The Google photo or, without one, UAvatar draws the initials of `alt`. */
 const avatar = computed(() => ({
@@ -88,7 +95,7 @@ const items = computed<DropdownMenuItem[][]>(() => [
         :loading="signingOut"
         class="data-[state=open]:bg-elevated w-full justify-start gap-2.5 py-1.5"
         :class="props.collapsed ? 'justify-center' : ''"
-        :aria-label="t('admin.layout.userMenuFor', { name })"
+        :aria-label="t('admin.layout.userMenuFor', { name: visibleLabel })"
       >
         <USkeleton v-if="loadingUser" class="size-8 shrink-0 rounded-full" aria-hidden="true" />
         <UAvatar v-else v-bind="avatar" class="shrink-0" />
