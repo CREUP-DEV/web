@@ -1,7 +1,5 @@
 import type { SocialNetworkEntry } from '~~/shared/utils/social'
 
-export type SocialNetwork = SocialNetworkEntry
-
 export interface OrgMember {
   id: string
   order: number
@@ -15,7 +13,7 @@ export interface OrgMember {
   description: string | null
   isCommitteeResponsible: boolean
   publicAgenda: boolean
-  socialNetworks: SocialNetwork[]
+  socialNetworks: SocialNetworkEntry[]
   /** Listed as a press contact in the press kit. */
   pressContact: boolean
   /**

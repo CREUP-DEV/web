@@ -1,7 +1,5 @@
 import type { SocialNetworkEntry } from '~~/shared/utils/social'
 
-export type SocialNetwork = SocialNetworkEntry
-
 export interface OrganizationMember {
   id: string
   slug: string
@@ -14,7 +12,7 @@ export interface OrganizationMember {
   description: string | null
   logoLight: string | null
   logoDark: string | null
-  socialNetworks: SocialNetwork[]
+  socialNetworks: SocialNetworkEntry[]
 }
 
 export interface MembersResponse {
@@ -32,7 +30,7 @@ export interface SectorialMember {
   description: string | null
   logoLight: string | null
   logoDark: string | null
-  socialNetworks: SocialNetwork[]
+  socialNetworks: SocialNetworkEntry[]
 }
 
 export interface SectorialesResponse {
@@ -43,7 +41,7 @@ export interface SectorialesResponse {
 }
 
 export interface SocialEntity {
-  socialNetworks: SocialNetwork[]
+  socialNetworks: SocialNetworkEntry[]
   logoLight: string | null
   logoDark: string | null
 }

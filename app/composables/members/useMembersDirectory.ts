@@ -1,10 +1,8 @@
 import { SPAIN_REGION_PATHS } from '@/components/members/spainRegions'
 import type {
-  MembersResponse,
   OrganizationDetailModalData,
   OrganizationMember,
   SectorialMember,
-  SectorialesResponse,
   SocialEntity,
 } from '@/types/members'
 import {
@@ -220,5 +218,3 @@ export const useMembersDirectory = ({
     selectedCommunity,
   }
 }
-
-export type { MembersResponse, OrganizationMember, SectorialMember, SectorialesResponse }
