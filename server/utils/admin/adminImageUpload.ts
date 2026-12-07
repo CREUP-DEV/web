@@ -1,7 +1,7 @@
 import { createError, type H3Event } from 'h3'
 import { access, mkdir, writeFile } from 'node:fs/promises'
 import { basename, extname, join } from 'node:path'
-import sharp from 'sharp'
+import sharp, { type Metadata, type ResizeOptions } from 'sharp'
 import { slugify } from '../core/slug'
 import { finalizeAdminFile, saveTemporaryAdminFile } from './adminStoredFile'
 import { SvgSanitizeError, sanitizeSvgMarkup } from './svgSanitizer'
@@ -28,7 +28,7 @@ const MAX_RASTER_IMAGE_DIMENSION = 5000
 const MAX_RASTER_IMAGE_PIXELS = 80_000_000
 // 100 frame limit for animated GIFs/WebP; prevents CPU exhaustion on crafted animations
 const MAX_RASTER_IMAGE_FRAMES = 100
-const RASTER_IMAGE_RESIZE: sharp.ResizeOptions = {
+const RASTER_IMAGE_RESIZE: ResizeOptions = {
   width: MAX_RASTER_IMAGE_DIMENSION,
   height: MAX_RASTER_IMAGE_DIMENSION,
   fit: 'inside',
@@ -55,7 +55,7 @@ const invalidRasterImageError = (reason: string, event?: H3Event) => {
   })
 }
 
-function validateRasterImageMetadata(metadata: sharp.Metadata, event?: H3Event) {
+function validateRasterImageMetadata(metadata: Metadata, event?: H3Event) {
   const width = metadata.width
   const height = metadata.height
 

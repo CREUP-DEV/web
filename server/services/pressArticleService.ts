@@ -263,8 +263,8 @@ export async function createPressArticle(data: PressArticleData, event: H3Event)
 }
 
 export async function updatePressArticle(id: string, data: UpdatePressArticleData, event: H3Event) {
-  let previousImage: string | null = null
-  let previousPdfUrl: string | null = null
+  let previousImage: string | null
+  let previousPdfUrl: string | null
   let image: string | null = null
   let pdfUrl: string | null = null
   const cleanupTargets: CleanupUnusedAdminAssetOptions[] = []

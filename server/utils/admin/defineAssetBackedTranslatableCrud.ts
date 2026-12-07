@@ -207,7 +207,7 @@ export function defineAssetBackedTranslatableCrud<
     const { id } = validateRouteParams(event, idRouteParamSchema)
     const body = await readBody(event)
 
-    let previousAsset: string | null = null
+    let previousAsset: string | null
     let assetPath: string | null = null
     const cleanupTargets: CleanupUnusedAdminAssetOptions[] = []
 

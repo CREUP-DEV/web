@@ -62,7 +62,7 @@ export default defineEventHandler(async (event) => {
         protectedPublicPaths: [ABOUT_HERO_DEFAULT_IMAGE],
       })
 
-      let upserted = null
+      let upserted: typeof aboutPageContent.$inferSelect | undefined
 
       // The check above ran on a plain read, so two saves can both pass it; the write itself only
       // matches the version that was read (and the first save creates the row exactly once), so the

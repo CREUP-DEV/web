@@ -214,7 +214,7 @@ export async function createAreaReport(data: AreaReportData, event: H3Event) {
 export async function updateAreaReport(id: string, data: UpdateAreaReportData, event: H3Event) {
   const cleanupTargets: CleanupUnusedAdminAssetOptions[] = []
   let image: string | null = null
-  let previousImage: string | null = null
+  let previousImage: string | null
 
   try {
     const existing = await db.query.areaReports.findFirst({ where: eq(areaReports.id, id) })

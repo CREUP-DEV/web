@@ -22,12 +22,29 @@ function getTrustedOrigins(): string[] {
   return [origin]
 }
 
+// The TTL is set only when INCR creates the key, so the window runs from the first hit and later
+// hits never extend it (what Better Auth's rate limiter expects from `increment`).
+const AUTH_INCREMENT_SCRIPT = `
+local current = redis.call('INCR', KEYS[1])
+if current == 1 then
+  redis.call('EXPIRE', KEYS[1], ARGV[1])
+end
+return current
+`
+
 const authSecondaryStorage = {
   delete: async (key: string) => {
     await getRedisClient().del(buildRedisKey('better-auth', key))
   },
   get: async (key: string) => {
     return getRedisClient().get(buildRedisKey('better-auth', key))
+  },
+  getAndDelete: async (key: string) => {
+    return getRedisClient().getdel(buildRedisKey('better-auth', key))
+  },
+  increment: async (key: string, ttl: number) => {
+    const storageKey = buildRedisKey('better-auth', key)
+    return Number(await getRedisClient().eval(AUTH_INCREMENT_SCRIPT, 1, storageKey, String(ttl)))
   },
   set: async (key: string, value: string, ttl?: number) => {
     const redis = getRedisClient()

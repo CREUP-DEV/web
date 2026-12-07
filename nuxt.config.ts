@@ -298,6 +298,22 @@ export default defineNuxtConfig({
   },
   vite: {
     plugins: [tailwindcss()],
+    // nuxt-security's removeLoggers still sets `vite.esbuild.drop`, which Vite 8 ignores (its
+    // minifier is Oxc). Ask Oxc for the same thing on the client bundles; the rest of `minify`
+    // spells out what `true` means.
+    $client: {
+      build: {
+        rolldownOptions: {
+          output: {
+            minify: {
+              compress: { dropConsole: true, dropDebugger: true },
+              mangle: true,
+              codegen: true,
+            },
+          },
+        },
+      },
+    },
     server: {
       allowedHosts: isDev ? ['localhost', '127.0.0.1', '.trycloudflare.com'] : undefined,
     },
@@ -511,6 +527,12 @@ export default defineNuxtConfig({
   ogImage: {
     enabled: false,
   },
+
+  // Nuxt SEO v6 bundles and enables these two. Off until chosen on purpose: AI Ready would publish
+  // llms.txt, a `.md` copy of every route and an MCP endpoint; Skew Protection would keep old build
+  // assets and poll for new deployments.
+  aiReady: false,
+  skewProtection: false,
 
   // Sitemap configuration
   sitemap: {

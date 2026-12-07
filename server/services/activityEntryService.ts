@@ -303,7 +303,7 @@ export async function updateActivityEntry(
   data: UpdateActivityEntryData,
   event: H3Event
 ) {
-  let previousImage: string | null = null
+  let previousImage: string | null
   let image: string | null = null
   const cleanupTargets: CleanupUnusedAdminAssetOptions[] = []
 

@@ -216,7 +216,7 @@ function resolveInactiveUploadDir(publicPath: string) {
 }
 
 async function cleanupExpiredTempFiles(absoluteTempDir: string) {
-  let entries: string[] = []
+  let entries: string[]
   let failedCleanupCount = 0
 
   try {
