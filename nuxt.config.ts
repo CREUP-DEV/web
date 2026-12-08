@@ -265,11 +265,11 @@ const routeRules = {
   ...productionPublicSWRRouteRules,
   ...productionFastChangingPageRouteRules,
   ...casFrameRouteRules,
-  '/_nuxt/**': {
-    headers: {
-      'Cache-Control': 'public, max-age=31536000, immutable',
-    },
-  },
+  // No rule for `/_nuxt/**`: Nitro already serves it `public, max-age=31536000, immutable`, except
+  // `/_nuxt/builds/**` (the app manifest the client polls for new deploys), which it gives one
+  // second, and a missing file, which it sends without a cache header. A rule here spelled
+  // `Cache-Control` was a second header beside Nitro's `cache-control`, and it gave the manifest a
+  // year too.
 } satisfies Record<string, NitroRouteConfig & { security?: NuxtSecurityRouteRules }>
 
 // Always use the internal Nitro server address for IPX to fetch source images.
