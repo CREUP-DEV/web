@@ -26,6 +26,8 @@ import {
 } from './shared/constants/locales'
 
 const isDev = process.env.NODE_ENV !== 'production'
+/** Mixed into every chunk hash (see the `creup:per-build-chunk-names` Vite plugin). */
+const buildSalt = Date.now().toString(36)
 
 const siteUrl =
   getOptionalConfigUrl(process.env.NUXT_SITE_URL, 'NUXT_SITE_URL') || 'http://localhost:3000'
@@ -297,7 +299,17 @@ export default defineNuxtConfig({
     nodeTsConfig: { compilerOptions: { incremental: true } },
   },
   vite: {
-    plugins: [tailwindcss()],
+    plugins: [
+      tailwindcss(),
+      // A client chunk is named after the hash of its content, but Vite writes the chunk's list of
+      // dependencies (`__vite__mapDeps`, which names the CSS files it preloads) after that hash is
+      // taken. A deploy that only renamed a CSS file therefore shipped a chunk with the old name and
+      // new bytes: Cloudflare and browsers kept the old copy (`/_nuxt/**` is immutable for a year),
+      // its sha384 no longer matched the page's SRI, the browser refused it and the site's menus
+      // stopped working (7 Dec 2026, @nuxt/icon's chunk). Salting every chunk hash per build gives
+      // each deploy its own file names, so no name is ever reused with different bytes.
+      { name: 'creup:per-build-chunk-names', augmentChunkHash: () => buildSalt },
+    ],
     // nuxt-security's removeLoggers still sets `vite.esbuild.drop`, which Vite 8 ignores (its
     // minifier is Oxc). Ask Oxc for the same thing on the client bundles; the rest of `minify`
     // spells out what `true` means.
