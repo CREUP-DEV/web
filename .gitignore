@@ -69,8 +69,6 @@ public/transparencia/**/*.webp
 public/transparencia/**/*.avif
 public/transparencia/**/*.svg
 public/**/_tmp/**
-public/marca/*
-!public/marca/manifest.json
 public/fonts/
 
 # Generated build artifacts
