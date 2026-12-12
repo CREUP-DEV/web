@@ -556,7 +556,7 @@ Mientras `pnpm verify` comprueba el árbol (lint, formato, tipos e i18n, en para
 | `DEPLOY_SKIP_VERIFY=1`        | no ejecuta `pnpm verify`                                                                |
 | `DEPLOY_REVERIFY=1`           | lo ejecuta aunque ya pasara sobre este árbol                                            |
 | `DEPLOY_BUILD_AFTER_VERIFY=1` | construye la imagen después de verificar, no a la vez (para un equipo justo de memoria) |
-| `DEPLOY_SKIP_BUILD=1`         | despliega `IMAGE`/`IMAGE_TAG` sin construirla; tiene que estar ya en el registro        |
+| `DEPLOY_SKIP_BUILD=1`         | despliega sin construir la imagen que CI publicó para el commit (o `IMAGE`/`IMAGE_TAG`) |
 
 El script aplica las migraciones antes de recrear el contenedor de la app, por lo que no hay ventana de tiempo en que el nuevo código corra contra un esquema antiguo. Justo antes de migrar hace un `pg_dump -Fc` de la base de datos de la web (su nombre sale del `DATABASE_URL` de `PROD_ENV_FILE`, por defecto `web/.env` dentro de `COMPOSE_DIR`, igual que en `clone-prod-db.sh`) en `DEPLOY_DUMP_DIR` (por defecto `backups/db`, relativo a `COMPOSE_DIR`), como `<bd>-predeploy-<fecha UTC>.dump`, y conserva los últimos `DEPLOY_DUMP_RETENTION` (10). Sin dump no hay migración: si `pg_dump` falla, el despliegue se detiene antes de tocar el esquema. Si la app no arranca sano después de migrar, el script dice qué dump usar y si `rollback.sh` lo va a rechazar.
 
@@ -566,13 +566,30 @@ Tras arrancar correctamente, el script limpia imágenes Docker antiguas de la ap
 
 El script remoto se lee por la entrada estándar, así que todos los `docker compose` que lanza leen de `/dev/null`: un `docker compose exec` sin eso se come el resto del script, y la recarga de nginx o la limpieza de imágenes no llegaban a ejecutarse. Si el lado remoto no llega al final, `deploy.sh` termina con error.
 
-La imagen se etiqueta con el commit (`git rev-parse --short HEAD`). Si hay cambios sin commitear, la etiqueta pasa a ser `<commit>-dirty-<fecha>` y el script lo avisa, para no pisar la imagen de un despliegue limpio de ese commit (la que puede apuntar el fichero de rollback). Cada paso indica los segundos transcurridos desde el inicio, y el lado remoto los suyos. Antes de recargar NGINX se comprueba su configuración con `nginx -t`: `nginx -s reload` sale con 0 aunque la nueva no valga, así que un error de configuración hace fallar el despliegue en vez de pasar inadvertido.
+La imagen se etiqueta con los 8 primeros caracteres del commit, los mismos en tu equipo y en GitHub Actions (las de antes del 12 de diciembre de 2026 llevan los que diera `git rev-parse --short`, normalmente 7). Si hay cambios sin commitear, la etiqueta pasa a ser `<commit>-dirty-<fecha>` y el script lo avisa, para no pisar la imagen de un despliegue limpio de ese commit (la que puede apuntar el fichero de rollback). Las etiquetas nunca se suben dos veces: si GHCR ya tiene la del commit (la publicó CI o un despliegue anterior), el script lo avisa, no construye ni publica nada y despliega esa imagen, tras `pnpm verify`; `latest` no se mueve. Cada paso indica los segundos transcurridos desde el inicio, y el lado remoto los suyos. Antes de recargar NGINX se comprueba su configuración con `nginx -t`: `nginx -s reload` sale con 0 aunque la nueva no valga, así que un error de configuración hace fallar el despliegue en vez de pasar inadvertido.
 
 La imagen de producción es la etapa `runner` del `Dockerfile` (distroless, sin shell ni `node` en el `PATH`: el binario es `/nodejs/bin/node`), y debe seguir siendo la última etapa, porque un build sin `--target` construye la última. Hasta noviembre de 2026 la última era `runner-debug`, así que producción corría la imagen de depuración con el `node_modules` entero (1,2 GB frente a 312 MB). La imagen no lleva `node_modules` aparte del que Nitro copia en `.output`: las migraciones, los seeds y la purga de caché van empaquetados con sus dependencias (`pnpm build:ops`, `scripts/build-ops.mjs`).
 
 El build de producción no genera sourcemaps del servidor (nada los lee y eran la parte más pesada del bundle de Nitro, en tiempo y en memoria). `deploy-local.sh` sí los pide (`NUXT_SERVER_SOURCEMAPS=true`), porque su stack arranca Node con `--enable-source-maps`.
 
 **Nota:** Docker Compose `up -d` para el contenedor antiguo antes de arrancar el nuevo. Para un sitio de bajo tráfico este hueco de ~2 segundos es aceptable; zero-downtime real requeriría un load balancer con réplicas.
+
+### Imagen construida en GitHub Actions
+
+En cada push a `main` que pasa el CI, el job `Production image` de `.github/workflows/ci.yml` construye la imagen del último commit del push y la publica en GHCR como `ghcr.io/creup-dev/web:<8 primeros caracteres del commit>`. Los commits anteriores del mismo push no tienen imagen de CI: se construyen en local, sin `DEPLOY_SKIP_BUILD`. El job no toca `latest` ni el VPS. Para desplegarla, con el árbol limpio en ese commit:
+
+```bash
+DEPLOY_SKIP_BUILD=1 bash ./deploy.sh
+```
+
+El script ejecuta `pnpm verify` (o lo salta si ya pasó sobre ese árbol), comprueba que GHCR tiene la imagen y la despliega como siempre. Si CI aún no la ha publicado, se para antes del VPS: espera a que el run termine en verde y repite. Con cambios sin commitear se para al principio, porque la imagen de CI es la del commit, no la de tu árbol. Aunque no pases `DEPLOY_SKIP_BUILD=1`, un `bash ./deploy.sh` normal sobre un commit que CI ya publicó tampoco construye: despliega esa imagen.
+
+La imagen de CI sale del checkout, no de tu disco: lo que esté en `.gitignore` no llega a ella. Por eso `public/marca` (los logos y el PDF del MIC, el banner de la newsletter) está en git.
+
+Configuración en GitHub, una sola vez:
+
+- Variables del repositorio (Settings → Secrets and variables → Actions → Variables), con los mismos valores que tu `.env` local: `NUXT_UMAMI_HOST` y `NUXT_UMAMI_ID`, y `NUXT_DEPLOY_SITE_URL` si el origen público no es `https://creup.es`. Son valores públicos (la página los manda a cada visitante). Sin las de Umami la imagen sale sin analítica.
+- En el paquete `ghcr.io/creup-dev/web` (Package settings → Manage Actions access), el repositorio `CREUP-DEV/web` con rol `Write`. Si no, el push con el `GITHUB_TOKEN` del job falla.
 
 ### Rollback
 

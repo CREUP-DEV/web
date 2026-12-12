@@ -151,6 +151,81 @@ finish_build() {
   rm -f "$BUILD_LOG"
 }
 
+# Whether GHCR has IMAGE: sets REGISTRY_STATE to present, absent or unknown (the registry could not
+# be asked; REGISTRY_ERROR says why).
+REGISTRY_STATE=unknown
+REGISTRY_ERROR=
+registry_image_state() {
+  local err inspect=(docker manifest inspect)
+  REGISTRY_STATE=unknown
+  REGISTRY_ERROR=
+  if docker buildx version >/dev/null 2>&1; then
+    inspect=(docker buildx imagetools inspect)
+  fi
+  err="$(mktemp)"
+  if "${inspect[@]}" "$IMAGE" </dev/null >/dev/null 2>"$err"; then
+    rm -f "$err"
+    REGISTRY_STATE=present
+    return 0
+  fi
+  # imagetools says "<ref>: not found"; docker manifest "manifest unknown" or "no such manifest".
+  if grep -Eqi 'not found|manifest unknown|no such manifest' "$err"; then
+    REGISTRY_STATE=absent
+  else
+    REGISTRY_ERROR="$(tail -n 1 "$err" | tr -d '\r')"
+  fi
+  rm -f "$err"
+}
+
+# DEPLOY_SKIP_BUILD=1: the VPS pulls IMAGE from GHCR, so GHCR must have it. Asked after verify, which
+# gives CI some more minutes to push it.
+require_registry_image() {
+  registry_image_state
+  case "$REGISTRY_STATE" in
+    present)
+      printf '    %s is in GHCR\n' "$IMAGE"
+      return 0
+      ;;
+    absent) printf 'ERROR: %s is not in GHCR\n' "$IMAGE" >&2 ;;
+    *) printf 'ERROR: GHCR could not be asked for %s: %s\n' "$IMAGE" "$REGISTRY_ERROR" >&2 ;;
+  esac
+  if [ "$IMAGE_GIVEN" = false ]; then
+    printf '       CI pushes it some minutes after the commit reaches main, once its checks pass (GitHub,\n' >&2
+    printf '       Actions, CI, job Production image), and only for the last commit of each push. Check\n' >&2
+    printf '       that the commit is pushed and was the last of its push and that the run finished green,\n' >&2
+    printf '       then run this again (verify is not repeated on the same tree), or build here without\n' >&2
+    printf '       DEPLOY_SKIP_BUILD=1.\n' >&2
+  fi
+  exit 1
+}
+
+# Tags are immutable: CI and this script may build the same commit with different settings (the
+# repository's variables, this .env), and the rollback file on the VPS may point at a tag. So a
+# build whose tag GHCR already has is not pushed again: with a committed tree the image there is
+# deployed instead (CI built it, or an earlier run of this script), as with DEPLOY_SKIP_BUILD=1. A
+# dirty tree's own tag carries the time and is never checked; one named with IMAGE or IMAGE_TAG
+# that GHCR has stops, since the image there is not this tree. Sets USE_REGISTRY_IMAGE.
+USE_REGISTRY_IMAGE=false
+check_tag_unused() {
+  if [ "$DIRTY" = true ] && [ "$IMAGE_GIVEN" = false ]; then
+    return 0
+  fi
+  registry_image_state
+  case "$REGISTRY_STATE" in
+    absent) return 0 ;;
+    unknown)
+      printf 'ERROR: GHCR could not be asked whether it already has %s (%s); tags are never pushed twice, so nothing was built. Log in to ghcr.io (GHCR_USERNAME and GHCR_TOKEN) or try again\n' "$IMAGE" "$REGISTRY_ERROR" >&2
+      exit 1
+      ;;
+  esac
+  if [ "$DIRTY" = true ]; then
+    printf 'ERROR: %s is already in GHCR and is not this tree with its uncommitted changes; tags are never pushed twice: name another IMAGE_TAG, or leave it out to get a dirty tag of its own\n' "$IMAGE" >&2
+    exit 1
+  fi
+  printf 'NOTICE: %s is already in GHCR (built by CI or by an earlier deploy): deploying that image, not building nor pushing it again; latest does not move\n' "$IMAGE" >&2
+  USE_REGISTRY_IMAGE=true
+}
+
 push_image() {
   log "Push $IMAGE"
   docker push "$IMAGE"
@@ -511,8 +586,12 @@ Environment:
   DEPLOY_REVERIFY=1            run `pnpm verify` even when it already passed on this exact tree
   DEPLOY_BUILD_AFTER_VERIFY=1  build the image after verify instead of during it (both share the
                                CPU and memory: for a machine short of either)
-  DEPLOY_SKIP_BUILD=1          deploy IMAGE (or IMAGE_TAG) without building it; it must already be
-                               in the registry
+  DEPLOY_SKIP_BUILD=1          deploy without building: by default the image CI pushed to GHCR for
+                               this commit (a committed tree only; CI builds the last commit of each
+                               push to main), or IMAGE / IMAGE_TAG; stops if GHCR does not have it
+
+A commit whose tag GHCR already has (CI built it, or an earlier deploy) is not built again: that
+image is deployed.
 USAGE
 }
 
@@ -545,11 +624,22 @@ DIRTY=false
 if [ -n "$(git status --porcelain)" ]; then
   DIRTY=true
 fi
+IMAGE_GIVEN=false
+if [ -n "${IMAGE:-}" ] || [ -n "${IMAGE_TAG:-}" ]; then
+  IMAGE_GIVEN=true
+fi
 if [ -z "${IMAGE_TAG:-}" ]; then
-  IMAGE_TAG="$(git rev-parse --short HEAD)"
+  # Exactly 8 characters, the tag CI's image job gives the same commit (.github/workflows/ci.yml):
+  # `git rev-parse --short` grows as the repository does.
+  IMAGE_TAG="$(git rev-parse HEAD)"
+  IMAGE_TAG="${IMAGE_TAG:0:8}"
   # The image carries the working tree, not the commit. Tagged as the bare commit, a build with
   # uncommitted changes would overwrite the tag a clean deploy of that commit (and the rollback file
   # on the VPS) points at.
+  if [ "$DIRTY" = true ] && [ "${DEPLOY_SKIP_BUILD:-}" = 1 ] && [ "$IMAGE_GIVEN" = false ]; then
+    printf 'ERROR: DEPLOY_SKIP_BUILD=1 deploys the image of the commit (CI builds it), not this tree with its uncommitted changes: commit them, or build here without DEPLOY_SKIP_BUILD\n' >&2
+    exit 1
+  fi
   if [ "$DIRTY" = true ]; then
     IMAGE_TAG="${IMAGE_TAG}-dirty-$(date +%Y%m%d%H%M%S)"
     if [ "${DEPLOY_SKIP_BUILD:-}" != 1 ]; then
@@ -597,17 +687,29 @@ verify() {
 remote_log=""
 trap 'stop_build; rm -f "$remote_log"' EXIT
 
+if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
+  log "GHCR login"
+  echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
+fi
+
 if [ "${DEPLOY_SKIP_BUILD:-}" = 1 ]; then
   log "Skip build: $IMAGE must already be in the registry"
   if [ "$VERIFY" = true ]; then
     verify
   fi
+  require_registry_image
 else
-  if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
-    log "GHCR login"
-    echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
-  fi
+  check_tag_unused
+fi
 
+if [ "$USE_REGISTRY_IMAGE" = true ]; then
+  if [ "$BUILD_DEBUG" = "true" ]; then
+    printf 'WARNING: --debug ignored: nothing is built for an image GHCR already has\n' >&2
+  fi
+  if [ "$VERIFY" = true ]; then
+    verify
+  fi
+elif [ "${DEPLOY_SKIP_BUILD:-}" != 1 ]; then
   if [ -n "${NUXT_DEPLOY_SITE_URL:-}" ]; then
     log "Docker build embeds $NUXT_DEPLOY_SITE_URL (VPS runtime still uses its Compose NUXT_SITE_URL)"
   fi

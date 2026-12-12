@@ -5,9 +5,11 @@ on:
     branches: [main]
   pull_request:
 
+# A newer push to a pull request cancels the run it supersedes. On main every push runs to the end,
+# so the last commit of each one gets its image and stays deployable.
 concurrency:
-  group: ci-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  group: ci-${{ github.workflow }}-${{ github.ref }}-${{ github.event_name == 'push' && github.sha || 'pr' }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -61,3 +63,89 @@ jobs:
       # behaves identically on a developer's machine and on a runner that has no secrets at all.
       - name: Check admin API rejects anonymous callers
         run: pnpm check:admin-auth
+
+  # The production image of the last commit of every push to main that passed `verify`, pushed to
+  # GHCR so `DEPLOY_SKIP_BUILD=1 bash ./deploy.sh` only has to roll it out (DEPLOYMENT.md, «Imagen
+  # construida en GitHub Actions»). An earlier commit of the same push gets no image: deploy.sh
+  # builds it locally. The tag is the commit's first 8 characters, exactly what deploy.sh computes,
+  # and a tag GHCR already has is never pushed again. `latest` is left alone, so it only ever names
+  # an image deploy.sh built itself. Nothing of the VPS is here: deploy.sh runs that part.
+  image:
+    name: Production image
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    # A job's permissions replace the workflow's, so contents: read again.
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # Baked into the bundle at build time (Dockerfile ARGs), as deploy.sh passes them from the
+      # local .env: repository variables, public values (the page sends them to every visitor).
+      # Without the two Umami ones the image has no analytics.
+      - name: Image tag and build settings
+        id: meta
+        env:
+          SITE_URL: ${{ vars.NUXT_DEPLOY_SITE_URL || 'https://creup.es' }}
+        run: |
+          case "$SITE_URL" in
+            https://*) ;;
+            *)
+              echo "::error::NUXT_DEPLOY_SITE_URL must be the public https origin, got $SITE_URL"
+              exit 1
+              ;;
+          esac
+          echo "tag=${GITHUB_SHA::8}" >>"$GITHUB_OUTPUT"
+          echo "site_url=$SITE_URL" >>"$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@v3
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Tags are immutable: deploy.sh may already have built and pushed this commit with its own
+      # .env's settings, and the rollback file on the VPS may point at it. A registry that cannot
+      # be asked fails the job rather than risk overwriting one.
+      - name: Skip a tag GHCR already has
+        id: existing
+        env:
+          IMAGE: ghcr.io/creup-dev/web:${{ steps.meta.outputs.tag }}
+        run: |
+          # Outside the checkout, which is the build context.
+          err="$RUNNER_TEMP/imagetools.err"
+          if docker buildx imagetools inspect "$IMAGE" >/dev/null 2>"$err"; then
+            echo "::notice::$IMAGE is already in GHCR; not built nor pushed again"
+            echo "exists=true" >>"$GITHUB_OUTPUT"
+          elif grep -qi 'not found' "$err"; then
+            echo "exists=false" >>"$GITHUB_OUTPUT"
+          else
+            echo "::error::GHCR could not be asked whether it has $IMAGE: $(tail -n 1 "$err")"
+            exit 1
+          fi
+
+      # The checkout as context (.dockerignore applies). GitHub's cache keeps the layers
+      # (mode=max: the builder stage's too); the Dockerfile's pnpm cache mount is not exported, so
+      # a lockfile change installs from the network.
+      - name: Build and push
+        if: steps.existing.outputs.exists == 'false'
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          platforms: linux/amd64
+          push: true
+          tags: ghcr.io/creup-dev/web:${{ steps.meta.outputs.tag }}
+          build-args: |
+            NUXT_SITE_URL=${{ steps.meta.outputs.site_url }}
+            NUXT_UMAMI_HOST=${{ vars.NUXT_UMAMI_HOST }}
+            NUXT_UMAMI_ID=${{ vars.NUXT_UMAMI_ID }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
