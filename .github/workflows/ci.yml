@@ -65,9 +65,9 @@ jobs:
         run: pnpm check:admin-auth
 
   # The production image of the last commit of every push to main that passed `verify`, pushed to
-  # GHCR so `DEPLOY_SKIP_BUILD=1 bash ./deploy.sh` only has to roll it out (DEPLOYMENT.md, «Imagen
-  # construida en GitHub Actions»). An earlier commit of the same push gets no image: deploy.sh
-  # builds it locally. The tag is the commit's first 8 characters, exactly what deploy.sh computes,
+  # GHCR, where a plain `bash ./deploy.sh` waits for it and rolls it out (DEPLOYMENT.md, «Imagen
+  # construida en GitHub Actions»). An earlier commit of the same push gets no image: `deploy.sh
+  # --build` builds it locally. The tag is the commit's first 8 characters, exactly what deploy.sh computes,
   # and a tag GHCR already has is never pushed again. `latest` is left alone, so it only ever names
   # an image deploy.sh built itself. Nothing of the VPS is here: deploy.sh runs that part.
   image:

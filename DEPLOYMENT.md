@@ -400,7 +400,7 @@ NUXT_UMAMI_HOST=https://umami.creup.es
 NUXT_UMAMI_ID=<your umami site id>
 ```
 
-La URL pública incrustada en la imagen al compilar debe ser el origen real del sitio. `bash ./deploy.sh` pasa a `docker build` el valor `NUXT_DEPLOY_SITE_URL` si está definido en tu `.env` local; si no, usa `NUXT_SITE_URL`. Así puedes mantener `NUXT_SITE_URL=http://localhost:3000` en el entorno desde el que lanzas el build y definir `NUXT_DEPLOY_SITE_URL=https://creup.es` solo para esa fase; en el VPS, el contenedor sigue leyendo `NUXT_SITE_URL` del `.env` de producción (runtime).
+La URL pública incrustada en la imagen al compilar debe ser el origen real del sitio. `bash ./deploy.sh` pasa a `docker build` el valor `NUXT_DEPLOY_SITE_URL` si está definido en tu `.env` local; si no, usa `NUXT_SITE_URL`. Así puedes mantener `NUXT_SITE_URL=http://localhost:3000` en el entorno desde el que lanzas el build y definir `NUXT_DEPLOY_SITE_URL=https://creup.es` solo para esa fase; en el VPS, el contenedor sigue leyendo `NUXT_SITE_URL` del `.env` de producción (runtime). Esto vale para `bash ./deploy.sh --build`; la imagen que construye CI toma estos valores de las variables del repositorio en GitHub (sección 9, «Imagen construida en GitHub Actions»).
 
 `deploy.sh` exige que `NUXT_SITE_URL` esté definido en el `.env` que carga (aunque sea `http://localhost:3000` en tu portátil). Si usas Umami, `NUXT_UMAMI_HOST` y `NUXT_UMAMI_ID` también deben estar presentes durante `docker build` o `bash ./deploy.sh`, no solo al arrancar el contenedor. El módulo `nuxt-umami` y la CSP de Nuxt se resuelven en compilación.
 
@@ -495,16 +495,15 @@ bash ./deploy.sh
 Qué hace paso a paso:
 
 1. Carga las variables desde `.env` local.
-2. Construye la imagen Docker (sin secretos baked — toda la config es runtime).
-3. Publica la imagen en GHCR.
-4. Conecta por SSH al VPS.
-5. `docker compose pull "$COMPOSE_APP_SERVICE"` — descarga la nueva imagen en el VPS.
-6. Arranca `postgres` si no está en marcha (necesario para las migraciones).
-7. Ejecuta `docker compose run --rm "$COMPOSE_APP_SERVICE" /app/ops/migrate.mjs` — aplica las migraciones Drizzle pendientes de forma atómica (el advisory lock evita ejecuciones concurrentes).
-8. Ejecuta `docker compose run --rm "$COMPOSE_APP_SERVICE" /app/ops/seed-content.mjs` — backfill idempotente de las traducciones de contenido del seed (etiquetas, carrusel, enlaces, documentos de igualdad) sobre las filas existentes (`onConflictDoNothing`). No es destructivo: así un idioma nuevo aparece sin recurrir al seed completo. Se ejecuta junto a las migraciones (`APPLY_MIGRATIONS_ON_DEPLOY`).
-9. `docker compose up -d "$COMPOSE_APP_SERVICE"` — recrea solo la app.
-10. Recarga NGINX si `COMPOSE_NGINX_SERVICE` existe en el Compose.
-11. Elimina en el VPS las imágenes antiguas de `IMAGE_NAME`, conservando las `DEPLOY_IMAGE_RETENTION` más recientes.
+2. Espera a que GHCR tenga la imagen que CI construye para el commit (sin secretos baked — toda la config es runtime). Con `--build`, la construye y la publica en GHCR él mismo (sección 9).
+3. Conecta por SSH al VPS.
+4. `docker compose pull "$COMPOSE_APP_SERVICE"` — descarga la nueva imagen en el VPS.
+5. Arranca `postgres` si no está en marcha (necesario para las migraciones).
+6. Ejecuta `docker compose run --rm "$COMPOSE_APP_SERVICE" /app/ops/migrate.mjs` — aplica las migraciones Drizzle pendientes de forma atómica (el advisory lock evita ejecuciones concurrentes).
+7. Ejecuta `docker compose run --rm "$COMPOSE_APP_SERVICE" /app/ops/seed-content.mjs` — backfill idempotente de las traducciones de contenido del seed (etiquetas, carrusel, enlaces, documentos de igualdad) sobre las filas existentes (`onConflictDoNothing`). No es destructivo: así un idioma nuevo aparece sin recurrir al seed completo. Se ejecuta junto a las migraciones (`APPLY_MIGRATIONS_ON_DEPLOY`).
+8. `docker compose up -d "$COMPOSE_APP_SERVICE"` — recrea solo la app.
+9. Recarga NGINX si `COMPOSE_NGINX_SERVICE` existe en el Compose.
+10. Elimina en el VPS las imágenes antiguas de `IMAGE_NAME`, conservando las `DEPLOY_IMAGE_RETENTION` más recientes.
 
 ### 8d. Seed inicial (solo la primera vez)
 
@@ -543,20 +542,23 @@ open https://creup.es/admin
 
 ## 9. Despliegues posteriores con deploy.sh
 
-Para cada nueva versión:
+Para cada nueva versión, haz push a `main` y lanza:
 
 ```bash
 bash ./deploy.sh
 ```
 
-Mientras `pnpm verify` comprueba el árbol (lint, formato, tipos e i18n, en paralelo), el script construye la imagen en segundo plano en el Docker local, y solo la sube a GHCR cuando las dos cosas han ido bien: nada que falle la verificación llega al registro. Si `pnpm verify` ya pasó sobre ese mismo árbol (un deploy que falló en el VPS y se repite, o un verify lanzado a mano justo antes), no lo repite. Variables útiles:
+Por defecto el script no construye nada: despliega la imagen que CI publicó para el commit en el que estás (sección «Imagen construida en GitHub Actions»), y si CI aún no ha terminado, la espera. Tampoco ejecuta `pnpm verify`, porque CI ya pasó esas comprobaciones sobre ese mismo commit.
 
-| Variable                      | Efecto                                                                                  |
-| ----------------------------- | --------------------------------------------------------------------------------------- |
-| `DEPLOY_SKIP_VERIFY=1`        | no ejecuta `pnpm verify`                                                                |
-| `DEPLOY_REVERIFY=1`           | lo ejecuta aunque ya pasara sobre este árbol                                            |
-| `DEPLOY_BUILD_AFTER_VERIFY=1` | construye la imagen después de verificar, no a la vez (para un equipo justo de memoria) |
-| `DEPLOY_SKIP_BUILD=1`         | despliega sin construir la imagen que CI publicó para el commit (o `IMAGE`/`IMAGE_TAG`) |
+Con `--build` construye la imagen en local, como antes de que existiera la de CI: para desplegar un commit que no está en `origin/main`, un árbol con cambios sin commitear o un commit anterior de un push. Mientras `pnpm verify` comprueba el árbol (lint, formato, tipos e i18n, en paralelo), el script construye la imagen en segundo plano en el Docker local, y solo la sube a GHCR cuando las dos cosas han ido bien: nada que falle la verificación llega al registro. Si `pnpm verify` ya pasó sobre ese mismo árbol (un deploy que falló en el VPS y se repite, o un verify lanzado a mano justo antes), no lo repite. Variables útiles:
+
+| Variable                      | Efecto                                                                                                   |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
+| `DEPLOY_IMAGE_WAIT=<s>`       | cuánto espera a la imagen de CI (900 s por defecto)                                                      |
+| `IMAGE` / `IMAGE_TAG`         | sin `--build`, despliega esa imagen de GHCR (tiene que estar ya); con `--build`, la etiqueta a construir |
+| `DEPLOY_SKIP_VERIFY=1`        | con `--build`, no ejecuta `pnpm verify`                                                                  |
+| `DEPLOY_REVERIFY=1`           | con `--build`, lo ejecuta aunque ya pasara sobre este árbol                                              |
+| `DEPLOY_BUILD_AFTER_VERIFY=1` | con `--build`, construye después de verificar, no a la vez (para un equipo justo de memoria)             |
 
 El script aplica las migraciones antes de recrear el contenedor de la app, por lo que no hay ventana de tiempo en que el nuevo código corra contra un esquema antiguo. Justo antes de migrar hace un `pg_dump -Fc` de la base de datos de la web (su nombre sale del `DATABASE_URL` de `PROD_ENV_FILE`, por defecto `web/.env` dentro de `COMPOSE_DIR`, igual que en `clone-prod-db.sh`) en `DEPLOY_DUMP_DIR` (por defecto `backups/db`, relativo a `COMPOSE_DIR`), como `<bd>-predeploy-<fecha UTC>.dump`, y conserva los últimos `DEPLOY_DUMP_RETENTION` (10). Sin dump no hay migración: si `pg_dump` falla, el despliegue se detiene antes de tocar el esquema. Si la app no arranca sano después de migrar, el script dice qué dump usar y si `rollback.sh` lo va a rechazar.
 
@@ -566,7 +568,7 @@ Tras arrancar correctamente, el script limpia imágenes Docker antiguas de la ap
 
 El script remoto se lee por la entrada estándar, así que todos los `docker compose` que lanza leen de `/dev/null`: un `docker compose exec` sin eso se come el resto del script, y la recarga de nginx o la limpieza de imágenes no llegaban a ejecutarse. Si el lado remoto no llega al final, `deploy.sh` termina con error.
 
-La imagen se etiqueta con los 8 primeros caracteres del commit, los mismos en tu equipo y en GitHub Actions (las de antes del 12 de diciembre de 2026 llevan los que diera `git rev-parse --short`, normalmente 7). Si hay cambios sin commitear, la etiqueta pasa a ser `<commit>-dirty-<fecha>` y el script lo avisa, para no pisar la imagen de un despliegue limpio de ese commit (la que puede apuntar el fichero de rollback). Las etiquetas nunca se suben dos veces: si GHCR ya tiene la del commit (la publicó CI o un despliegue anterior), el script lo avisa, no construye ni publica nada y despliega esa imagen, tras `pnpm verify`; `latest` no se mueve. Cada paso indica los segundos transcurridos desde el inicio, y el lado remoto los suyos. Antes de recargar NGINX se comprueba su configuración con `nginx -t`: `nginx -s reload` sale con 0 aunque la nueva no valga, así que un error de configuración hace fallar el despliegue en vez de pasar inadvertido.
+La imagen se etiqueta con los 8 primeros caracteres del commit, los mismos en tu equipo y en GitHub Actions (las de antes del 12 de diciembre de 2026 llevan los que diera `git rev-parse --short`, normalmente 7). Si hay cambios sin commitear, la etiqueta pasa a ser `<commit>-dirty-<fecha>` y el script lo avisa, para no pisar la imagen de un despliegue limpio de ese commit (la que puede apuntar el fichero de rollback). Las etiquetas nunca se suben dos veces: con `--build`, si GHCR ya tiene la del commit (la publicó CI o un despliegue anterior), el script lo avisa, no construye ni publica nada y despliega esa imagen, tras `pnpm verify`; `latest` no se mueve. Cada paso indica los segundos transcurridos desde el inicio, y el lado remoto los suyos. Antes de recargar NGINX se comprueba su configuración con `nginx -t`: `nginx -s reload` sale con 0 aunque la nueva no valga, así que un error de configuración hace fallar el despliegue en vez de pasar inadvertido.
 
 La imagen de producción es la etapa `runner` del `Dockerfile` (distroless, sin shell ni `node` en el `PATH`: el binario es `/nodejs/bin/node`), y debe seguir siendo la última etapa, porque un build sin `--target` construye la última. Hasta noviembre de 2026 la última era `runner-debug`, así que producción corría la imagen de depuración con el `node_modules` entero (1,2 GB frente a 312 MB). La imagen no lleva `node_modules` aparte del que Nitro copia en `.output`: las migraciones, los seeds y la purga de caché van empaquetados con sus dependencias (`pnpm build:ops`, `scripts/build-ops.mjs`).
 
@@ -576,13 +578,11 @@ El build de producción no genera sourcemaps del servidor (nada los lee y eran l
 
 ### Imagen construida en GitHub Actions
 
-En cada push a `main` que pasa el CI, el job `Production image` de `.github/workflows/ci.yml` construye la imagen del último commit del push y la publica en GHCR como `ghcr.io/creup-dev/web:<8 primeros caracteres del commit>`. Los commits anteriores del mismo push no tienen imagen de CI: se construyen en local, sin `DEPLOY_SKIP_BUILD`. El job no toca `latest` ni el VPS. Para desplegarla, con el árbol limpio en ese commit:
+En cada push a `main` que pasa el CI, el job `Production image` de `.github/workflows/ci.yml` construye la imagen del último commit del push y la publica en GHCR como `ghcr.io/creup-dev/web:<8 primeros caracteres del commit>`. Los commits anteriores del mismo push no tienen imagen de CI: se despliegan con `--build`. El job no toca `latest` ni el VPS. Un `bash ./deploy.sh` sin argumentos despliega esa imagen:
 
-```bash
-DEPLOY_SKIP_BUILD=1 bash ./deploy.sh
-```
-
-El script ejecuta `pnpm verify` (o lo salta si ya pasó sobre ese árbol), comprueba que GHCR tiene la imagen y la despliega como siempre. Si CI aún no la ha publicado, se para antes del VPS: espera a que el run termine en verde y repite. Con cambios sin commitear se para al principio, porque la imagen de CI es la del commit, no la de tu árbol. Aunque no pases `DEPLOY_SKIP_BUILD=1`, un `bash ./deploy.sh` normal sobre un commit que CI ya publicó tampoco construye: despliega esa imagen.
+1. Se para al principio si hay cambios sin commitear (la imagen de CI es la del commit, no la de tu árbol) o si el commit no está en `origin/main` (hace antes un `git fetch origin main`).
+2. Si GHCR ya tiene la imagen, la despliega. Si no, mira cada 15 s si aparece, hasta `DEPLOY_IMAGE_WAIT` segundos (900 por defecto), y una vez por minuto pregunta a la API pública de GitHub por el run de CI de ese commit. Se para antes del VPS si el run falló o si no hay run (un commit anterior de un push, que nunca tendrá imagen; para la punta de `origin/main` espera 90 s, lo que tarda GitHub en registrar un push).
+3. Con la imagen en GHCR, despliega como siempre. Ctrl-C durante la espera no toca nada.
 
 La imagen de CI sale del checkout, no de tu disco: lo que esté en `.gitignore` no llega a ella. Por eso `public/marca` (los logos y el PDF del MIC, el banner de la newsletter) está en git.
 

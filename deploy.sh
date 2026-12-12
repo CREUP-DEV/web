@@ -177,8 +177,8 @@ registry_image_state() {
   rm -f "$err"
 }
 
-# DEPLOY_SKIP_BUILD=1: the VPS pulls IMAGE from GHCR, so GHCR must have it. Asked after verify, which
-# gives CI some more minutes to push it.
+# An image named with IMAGE or IMAGE_TAG, deployed without --build: the VPS pulls it from GHCR, so
+# GHCR must have it.
 require_registry_image() {
   registry_image_state
   case "$REGISTRY_STATE" in
@@ -189,20 +189,105 @@ require_registry_image() {
     absent) printf 'ERROR: %s is not in GHCR\n' "$IMAGE" >&2 ;;
     *) printf 'ERROR: GHCR could not be asked for %s: %s\n' "$IMAGE" "$REGISTRY_ERROR" >&2 ;;
   esac
-  if [ "$IMAGE_GIVEN" = false ]; then
-    printf '       CI pushes it some minutes after the commit reaches main, once its checks pass (GitHub,\n' >&2
-    printf '       Actions, CI, job Production image), and only for the last commit of each push. Check\n' >&2
-    printf '       that the commit is pushed and was the last of its push and that the run finished green,\n' >&2
-    printf '       then run this again (verify is not repeated on the same tree), or build here without\n' >&2
-    printf '       DEPLOY_SKIP_BUILD=1.\n' >&2
-  fi
   exit 1
 }
 
-# Tags are immutable: CI and this script may build the same commit with different settings (the
-# repository's variables, this .env), and the rollback file on the VPS may point at a tag. So a
-# build whose tag GHCR already has is not pushed again: with a committed tree the image there is
-# deployed instead (CI built it, or an earlier run of this script), as with DEPLOY_SKIP_BUILD=1. A
+# The state of CI's push run for commit $1, from GitHub's API (the repository is public, so no token):
+# none (no run: an earlier commit of a push, which CI never builds, or a push GitHub has not picked
+# up yet), running, success, failed, or unknown (the API could not be asked, e.g. past its hourly
+# limit for anonymous callers).
+ci_run_state() {
+  local json total status conclusion
+  if ! json="$(curl -fsS --max-time 15 \
+    "https://api.github.com/repos/${CI_REPOSITORY}/actions/runs?event=push&head_sha=$1" 2>/dev/null)"; then
+    echo unknown
+    return
+  fi
+  total="$(grep -o '"total_count": *[0-9]*' <<<"$json" | head -n 1 | grep -o '[0-9]*$')"
+  if [ -z "$total" ]; then
+    echo unknown
+    return
+  fi
+  if [ "$total" = 0 ]; then
+    echo none
+    return
+  fi
+  # The newest run comes first (a re-run included).
+  status="$(grep -o '"status": *"[a-z_]*"' <<<"$json" | head -n 1 | grep -o '"[a-z_]*"$' | tr -d '"')"
+  conclusion="$(grep -o '"conclusion": *\("[a-z_]*"\|null\)' <<<"$json" | head -n 1 | sed 's/.*: *//' | tr -d '"')"
+  if [ "$status" != completed ]; then
+    echo running
+  elif [ "$conclusion" = success ]; then
+    echo success
+  else
+    echo failed
+  fi
+}
+
+# The default deploy: the image CI builds for HEAD (.github/workflows/ci.yml, job `image`). Returns
+# once GHCR has it; while CI is still running, waits for it up to DEPLOY_IMAGE_WAIT seconds. Stops at
+# once when it will never come: no CI run for the commit, or a failed one.
+wait_for_ci_image() {
+  local started=$SECONDS next_ci=0 state=unknown announced=false
+  while :; do
+    registry_image_state
+    case "$REGISTRY_STATE" in
+      present)
+        printf '    %s is in GHCR\n' "$IMAGE"
+        return 0
+        ;;
+      unknown)
+        printf 'ERROR: GHCR could not be asked for %s: %s\n' "$IMAGE" "$REGISTRY_ERROR" >&2
+        exit 1
+        ;;
+    esac
+
+    # GitHub's API at most once a minute: anonymous callers get 60 requests an hour.
+    if [ "$SECONDS" -ge "$next_ci" ]; then
+      next_ci=$((SECONDS + 60))
+      state="$(ci_run_state "$HEAD_SHA")"
+      case "$state" in
+        none)
+          # A push GitHub has not picked up yet looks the same for a few seconds; only the tip of
+          # origin/main can be one.
+          if [ "$HEAD_SHA" != "$(git rev-parse origin/main)" ] || [ $((SECONDS - started)) -ge 90 ]; then
+            printf 'ERROR: CI has no run for %s, so it will never have an image: CI builds only the last commit of each push to main. Deploy that commit, or build this one here with --build\n' "${HEAD_SHA:0:8}" >&2
+            exit 1
+          fi
+          ;;
+        failed)
+          printf 'ERROR: CI failed for %s (GitHub, Actions, CI), so it has no image: fix it and push, or build here with --build\n' "${HEAD_SHA:0:8}" >&2
+          exit 1
+          ;;
+        success)
+          # The image is pushed before the run ends; check once more in case it just landed.
+          registry_image_state
+          if [ "$REGISTRY_STATE" = present ]; then
+            printf '    %s is in GHCR\n' "$IMAGE"
+            return 0
+          fi
+          printf 'ERROR: CI passed for %s but GHCR has no %s: look at the run'"'"'s Production image job, or build here with --build\n' "${HEAD_SHA:0:8}" "$IMAGE" >&2
+          exit 1
+          ;;
+      esac
+    fi
+
+    if [ $((SECONDS - started)) -ge "$DEPLOY_IMAGE_WAIT" ]; then
+      printf 'ERROR: %s is still not in GHCR after %ss (CI: %s); run this again later, or build here with --build\n' "$IMAGE" "$DEPLOY_IMAGE_WAIT" "$state" >&2
+      exit 1
+    fi
+    if [ "$announced" = false ]; then
+      log "Wait for CI to push $IMAGE (CI: $state; up to ${DEPLOY_IMAGE_WAIT}s, Ctrl-C stops)"
+      announced=true
+    fi
+    sleep 15
+  done
+}
+
+# --build. Tags are immutable: CI and this script may build the same commit with different settings
+# (the repository's variables, this .env), and the rollback file on the VPS may point at a tag. So
+# a build whose tag GHCR already has is not pushed again: with a committed tree the image there is
+# deployed instead (CI built it, or an earlier run of this script), as without --build. A
 # dirty tree's own tag carries the time and is never checked; one named with IMAGE or IMAGE_TAG
 # that GHCR has stops, since the image there is not this tree. Sets USE_REGISTRY_IMAGE.
 USE_REGISTRY_IMAGE=false
@@ -577,34 +662,46 @@ load_env_file ".env"
 
 usage() {
   cat <<'USAGE'
-Usage: bash ./deploy.sh [--seed] [--debug]
+Usage: bash ./deploy.sh [--build] [--seed] [--debug]
+  (default) deploy the image CI built for this commit (.github/workflows/ci.yml), waiting for CI
+            if it is still running. The tree must be clean and HEAD pushed to origin/main; CI only
+            builds the last commit of each push. Nothing is verified nor built here: CI did both.
+  --build   verify and build the image here (any commit, uncommitted changes included), push it and
+            deploy it. A commit whose tag GHCR already has is not built again: that image is deployed.
   --seed    also run the destructive full seed (first deploy only)
-  --debug   also build and push the runner-debug image (<tag>-debug)
+  --debug   with --build, also build and push the runner-debug image (<tag>-debug)
 
 Environment:
-  DEPLOY_SKIP_VERIFY=1         skip `pnpm verify` (lint, types, i18n)
-  DEPLOY_REVERIFY=1            run `pnpm verify` even when it already passed on this exact tree
-  DEPLOY_BUILD_AFTER_VERIFY=1  build the image after verify instead of during it (both share the
-                               CPU and memory: for a machine short of either)
-  DEPLOY_SKIP_BUILD=1          deploy without building: by default the image CI pushed to GHCR for
-                               this commit (a committed tree only; CI builds the last commit of each
-                               push to main), or IMAGE / IMAGE_TAG; stops if GHCR does not have it
-
-A commit whose tag GHCR already has (CI built it, or an earlier deploy) is not built again: that
-image is deployed.
+  IMAGE / IMAGE_TAG            deploy that image from GHCR instead (without --build), or the tag to
+                               build (with --build)
+  DEPLOY_IMAGE_WAIT=<seconds>  how long to wait for CI's image (default 900)
+  DEPLOY_SKIP_VERIFY=1         --build: skip `pnpm verify` (lint, types, i18n)
+  DEPLOY_REVERIFY=1            --build: run `pnpm verify` even when it already passed on this exact tree
+  DEPLOY_BUILD_AFTER_VERIFY=1  --build: build the image after verify instead of during it (both share
+                               the CPU and memory: for a machine short of either)
 USAGE
 }
 
 SEED_ON_DEPLOY=false
 BUILD_DEBUG=false
+BUILD_LOCAL=false
 for arg in "$@"; do
   case "$arg" in
+    --build) BUILD_LOCAL=true ;;
     --seed) SEED_ON_DEPLOY=true ;;
     --debug) BUILD_DEBUG=true ;;
     -h | --help) usage; exit 0 ;;
     *) printf 'ERROR: unknown argument: %s\n' "$arg" >&2; usage >&2; exit 1 ;;
   esac
 done
+
+if [ -n "${DEPLOY_SKIP_BUILD:-}" ]; then
+  printf 'WARNING: DEPLOY_SKIP_BUILD is no longer read: deploying CI'"'"'s image is the default, --build builds here\n' >&2
+fi
+if [ "$BUILD_DEBUG" = true ] && [ "$BUILD_LOCAL" = false ]; then
+  printf 'WARNING: --debug ignored without --build: nothing is built here\n' >&2
+  BUILD_DEBUG=false
+fi
 
 : "${VPS_HOST:?ERROR: VPS_HOST is required}"
 : "${REMOTE_DIR:?ERROR: REMOTE_DIR is required}"
@@ -619,6 +716,13 @@ if [ "$SEED_ON_DEPLOY" = "true" ]; then
 fi
 
 IMAGE_NAME="${IMAGE_NAME:-ghcr.io/creup-dev/web}"
+# The GitHub repository whose CI builds the images, for its public API.
+CI_REPOSITORY="${CI_REPOSITORY:-CREUP-DEV/web}"
+DEPLOY_IMAGE_WAIT="${DEPLOY_IMAGE_WAIT:-900}"
+if ! [[ "$DEPLOY_IMAGE_WAIT" =~ ^[0-9]+$ ]]; then
+  printf 'ERROR: DEPLOY_IMAGE_WAIT must be a number of seconds, got %s\n' "$DEPLOY_IMAGE_WAIT" >&2
+  exit 1
+fi
 # Untracked files count too: they are in the build context, so they change the image.
 DIRTY=false
 if [ -n "$(git status --porcelain)" ]; then
@@ -628,23 +732,34 @@ IMAGE_GIVEN=false
 if [ -n "${IMAGE:-}" ] || [ -n "${IMAGE_TAG:-}" ]; then
   IMAGE_GIVEN=true
 fi
+HEAD_SHA="$(git rev-parse HEAD)"
+
+# CI's image is the commit's, so the default deploy needs this tree to be that commit, pushed.
+if [ "$BUILD_LOCAL" = false ] && [ "$IMAGE_GIVEN" = false ]; then
+  require_command curl
+  if [ "$DIRTY" = true ]; then
+    printf 'ERROR: uncommitted changes: CI'"'"'s image is the commit, not this tree. Commit and push them, or build this tree here with --build\n' >&2
+    exit 1
+  fi
+  if ! git fetch --quiet origin main; then
+    printf 'WARNING: git fetch origin main failed; checking against the origin/main this clone last saw\n' >&2
+  fi
+  if ! git merge-base --is-ancestor HEAD origin/main 2>/dev/null; then
+    printf 'ERROR: %s is not on origin/main, so CI never builds it: push it to main first, or build it here with --build\n' "${HEAD_SHA:0:8}" >&2
+    exit 1
+  fi
+fi
+
 if [ -z "${IMAGE_TAG:-}" ]; then
   # Exactly 8 characters, the tag CI's image job gives the same commit (.github/workflows/ci.yml):
   # `git rev-parse --short` grows as the repository does.
-  IMAGE_TAG="$(git rev-parse HEAD)"
-  IMAGE_TAG="${IMAGE_TAG:0:8}"
+  IMAGE_TAG="${HEAD_SHA:0:8}"
   # The image carries the working tree, not the commit. Tagged as the bare commit, a build with
   # uncommitted changes would overwrite the tag a clean deploy of that commit (and the rollback file
   # on the VPS) points at.
-  if [ "$DIRTY" = true ] && [ "${DEPLOY_SKIP_BUILD:-}" = 1 ] && [ "$IMAGE_GIVEN" = false ]; then
-    printf 'ERROR: DEPLOY_SKIP_BUILD=1 deploys the image of the commit (CI builds it), not this tree with its uncommitted changes: commit them, or build here without DEPLOY_SKIP_BUILD\n' >&2
-    exit 1
-  fi
-  if [ "$DIRTY" = true ]; then
+  if [ "$DIRTY" = true ] && [ "$BUILD_LOCAL" = true ]; then
     IMAGE_TAG="${IMAGE_TAG}-dirty-$(date +%Y%m%d%H%M%S)"
-    if [ "${DEPLOY_SKIP_BUILD:-}" != 1 ]; then
-      printf 'WARNING: uncommitted changes; deploying them as %s\n' "$IMAGE_TAG" >&2
-    fi
+    printf 'WARNING: uncommitted changes; deploying them as %s\n' "$IMAGE_TAG" >&2
   fi
 fi
 IMAGE="${IMAGE:-${IMAGE_NAME}:${IMAGE_TAG}}"
@@ -667,13 +782,17 @@ esac
 DEPLOY_DUMP_DIR="${DEPLOY_DUMP_DIR:-backups/db}"
 DEPLOY_DUMP_RETENTION="${DEPLOY_DUMP_RETENTION:-10}"
 
-VERIFY=true
-if [ "${DEPLOY_SKIP_VERIFY:-}" = 1 ]; then
-  printf 'WARNING: DEPLOY_SKIP_VERIFY=1: lint, types and i18n not checked\n' >&2
-  VERIFY=false
-elif already_verified; then
-  log "Verify: skipped, pnpm verify already passed on this exact tree (DEPLOY_REVERIFY=1 runs it again)"
-  VERIFY=false
+# Only a local build verifies: CI's image passed CI's checks, which include these.
+VERIFY=false
+if [ "$BUILD_LOCAL" = true ]; then
+  VERIFY=true
+  if [ "${DEPLOY_SKIP_VERIFY:-}" = 1 ]; then
+    printf 'WARNING: DEPLOY_SKIP_VERIFY=1: lint, types and i18n not checked\n' >&2
+    VERIFY=false
+  elif already_verified; then
+    log "Verify: skipped, pnpm verify already passed on this exact tree (DEPLOY_REVERIFY=1 runs it again)"
+    VERIFY=false
+  fi
 fi
 
 verify() {
@@ -692,40 +811,41 @@ if [ -n "${GHCR_USERNAME:-}" ] && [ -n "${GHCR_TOKEN:-}" ]; then
   echo "$GHCR_TOKEN" | docker login ghcr.io -u "$GHCR_USERNAME" --password-stdin
 fi
 
-if [ "${DEPLOY_SKIP_BUILD:-}" = 1 ]; then
-  log "Skip build: $IMAGE must already be in the registry"
-  if [ "$VERIFY" = true ]; then
-    verify
+if [ "$BUILD_LOCAL" = false ]; then
+  if [ "$IMAGE_GIVEN" = true ]; then
+    log "Deploy $IMAGE from GHCR"
+    require_registry_image
+  else
+    log "Deploy CI's image $IMAGE"
+    wait_for_ci_image
   fi
-  require_registry_image
 else
   check_tag_unused
-fi
+  if [ "$USE_REGISTRY_IMAGE" = true ]; then
+    if [ "$BUILD_DEBUG" = "true" ]; then
+      printf 'WARNING: --debug ignored: nothing is built for an image GHCR already has\n' >&2
+    fi
+    if [ "$VERIFY" = true ]; then
+      verify
+    fi
+  else
+    if [ -n "${NUXT_DEPLOY_SITE_URL:-}" ]; then
+      log "Docker build embeds $NUXT_DEPLOY_SITE_URL (VPS runtime still uses its Compose NUXT_SITE_URL)"
+    fi
+    if [ "$VERIFY" = true ] && [ "${DEPLOY_BUILD_AFTER_VERIFY:-}" = 1 ]; then
+      verify
+      VERIFY=false
+    fi
+    start_build
+    if [ "$VERIFY" = true ]; then
+      verify
+    fi
+    finish_build
+    push_image
 
-if [ "$USE_REGISTRY_IMAGE" = true ]; then
-  if [ "$BUILD_DEBUG" = "true" ]; then
-    printf 'WARNING: --debug ignored: nothing is built for an image GHCR already has\n' >&2
-  fi
-  if [ "$VERIFY" = true ]; then
-    verify
-  fi
-elif [ "${DEPLOY_SKIP_BUILD:-}" != 1 ]; then
-  if [ -n "${NUXT_DEPLOY_SITE_URL:-}" ]; then
-    log "Docker build embeds $NUXT_DEPLOY_SITE_URL (VPS runtime still uses its Compose NUXT_SITE_URL)"
-  fi
-  if [ "$VERIFY" = true ] && [ "${DEPLOY_BUILD_AFTER_VERIFY:-}" = 1 ]; then
-    verify
-    VERIFY=false
-  fi
-  start_build
-  if [ "$VERIFY" = true ]; then
-    verify
-  fi
-  finish_build
-  push_image
-
-  if [ "$BUILD_DEBUG" = "true" ]; then
-    build_and_push_debug_image
+    if [ "$BUILD_DEBUG" = "true" ]; then
+      build_and_push_debug_image
+    fi
   fi
 fi
 

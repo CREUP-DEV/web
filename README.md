@@ -193,7 +193,7 @@ El build siempre ocurre en local o CI; el VPS solo hace pull de la imagen y la e
 bash ./deploy.sh
 ```
 
-El script construye la imagen, la publica en GHCR, conecta al VPS por SSH, aplica migraciones y recrea los contenedores.
+Por defecto el script despliega la imagen que CI construye en cada push a `main` (la espera si aún no está), así que antes hay que hacer push del commit; `bash ./deploy.sh --build` la construye y la publica en local. Después conecta al VPS por SSH, aplica migraciones y recrea los contenedores.
 
 Para el flujo completo (VPS, NGINX, TLS, migraciones, backups), consulta [`DEPLOYMENT.md`](./DEPLOYMENT.md).
 
