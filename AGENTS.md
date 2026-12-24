@@ -43,7 +43,7 @@ server/
   middleware/       admin-auth.ts (admin API guard), admin-csrf-cookie.ts, locale.ts, ipx-rate-limit.ts,
                     legacy-redirects.ts
   plugins/          background-jobs.ts, admin-asset-publication.ts, startup-config-validation.ts
-  routes/           Non-API server routes (health.ts, asset proxy routes)
+  routes/           Non-API server routes (health.ts, health/, asset proxy routes)
   services/         pressArticleService.ts, newsletterCampaignDelivery*.ts (complex mutations)
   utils/            All server helpers — see Key Helpers section below
   db/               schema/ (table modules), index.ts (Drizzle client)
@@ -333,7 +333,9 @@ await withExternalApiSWRCache(
 )
 ```
 
-Cache is shared through Redis and coordinates refreshes with Redis locks so stale values can be served while one request refreshes upstream data.
+Cache is shared through Redis and coordinates refreshes with Redis locks so stale values can be served while one request refreshes upstream data. When the refresh fails, the last valid value is served for up to 24 h past `staleSeconds`, and upstream is not asked again for 30 s: a fetcher must throw on failure, never return an empty value that would be cached over it. Admin syncs and "refresh from source" actions pass `getLiveExternalApiCacheOptions(event)`, so an outage is reported instead of hidden.
+
+Call the Intranet through `fetchIntranetJson(endpoint)` (`server/utils/external/intranetFetch.ts`), which sets the deadline a bare `$fetch` lacks.
 
 ### Public Content Caching & Invalidation
 
@@ -370,6 +372,10 @@ rules `newsletter_campaigns` enforces with CHECK constraints:
 - Send commits to PostgreSQL first and enqueues to BullMQ after. An enqueue failure is logged and
   left alone: the campaign stays `queued` with its token, and the periodic
   `newsletter.campaign-recovery` job (`processPendingNewsletterCampaignDeliveries`) runs it in-process.
+- A failed delivery only counts towards unsubscribing its recipient when the server refused the
+  mailbox for good (`isPermanentRecipientRejection`, checked by `pnpm check:smtp-rejections`);
+  `last_error` then starts with `recipient-rejected: `. SMTP outages, login, sender and content
+  failures never do.
 - One render per locale, cached for the whole run (never per batch), with `{{UNSUBSCRIBE_URL}}`
   substituted per recipient in HTML **and** plain text. Rendering lives in
   `server/utils/email/newsletterCampaignRender.ts` and is shared by the mailer, the preview endpoint
@@ -587,7 +593,11 @@ See `server/api/admin/press/upload.post.ts` for reference.
 
 ### Health Check
 
-`GET /health` — checks DB connectivity, Redis (`PING`), external API reachability, and SMTP (`verify`), returns `{ status: 'ok' | 'degraded' | 'error', timestamp, checks }` with 200/503. DB failure sets overall `error`; Redis/External API/SMTP failures set `degraded` when DB is healthy. Rejects requests that carry an `X-Forwarded-For` header (404) so only direct health checks reach it.
+`GET /health` — checks DB connectivity, Redis (`PING`), external API reachability, and SMTP (`verify`), returns `{ status: 'ok' | 'degraded' | 'error', timestamp, checks }` with 200/503. DB failure sets overall `error`; Redis/External API/SMTP failures set `degraded` when DB is healthy. The probes run in parallel, each with its own timeout.
+
+`GET /health/ready` — the image's `HEALTHCHECK`, which `deploy.sh` waits for: 200 only when both the database and Redis answer, 503 otherwise. `GET /health/live` — 200 while the process answers, no dependencies checked.
+
+All three reject requests that carry an `X-Forwarded-For` header (404) so only direct health checks reach them. Shared probes live in `server/utils/core/healthProbes.ts`.
 
 ---
 
