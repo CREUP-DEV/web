@@ -1,55 +1,18 @@
-import { createError, getHeader, setHeader, setResponseStatus } from 'h3'
+import { setResponseStatus } from 'h3'
 import type { H3Event } from 'h3'
-import { sql } from 'drizzle-orm'
-import { db } from '../db'
+import {
+  prepareHealthResponse,
+  probeDatabase,
+  probeRedis,
+  runProbe,
+  type ProbeStatus,
+} from '../utils/core/healthProbes'
 import { getOptionalRuntimeConfigString } from '../utils/core/runtimeConfig'
-import { getRedisClient } from '../utils/cache/redis'
 import { getSmtpTransporter } from '../utils/email/smtpTransporter'
 import { getExternalAssetProxyAgentStats } from '../utils/external/externalAssetProxyConfig'
 
-// External API probe timeout — short enough to not block orchestrator health polls
-const DATABASE_PROBE_TIMEOUT_MS = 5000
 const EXTERNAL_API_PROBE_TIMEOUT_MS = 3000
 const SMTP_PROBE_TIMEOUT_MS = 5000
-
-function withTimeout<T>(promise: Promise<T>, timeoutMs: number): Promise<T> {
-  let timeoutId: ReturnType<typeof setTimeout> | undefined
-  const timeoutPromise = new Promise<never>((_, reject) => {
-    timeoutId = setTimeout(() => reject(new Error('Health probe timeout')), timeoutMs)
-  })
-
-  return Promise.race([promise, timeoutPromise]).finally(() => {
-    if (timeoutId) {
-      clearTimeout(timeoutId)
-    }
-  })
-}
-
-async function probeExternalApi(baseUrl: string): Promise<'ok' | 'error'> {
-  const controller = new AbortController()
-  const timeoutId = setTimeout(() => controller.abort(), EXTERNAL_API_PROBE_TIMEOUT_MS)
-
-  try {
-    // Any HTTP response (including 4xx/5xx) means the server is reachable.
-    // Only network errors or timeouts are treated as unavailable.
-    await fetch(baseUrl, { method: 'HEAD', signal: controller.signal })
-    return 'ok'
-  } catch {
-    return 'error'
-  } finally {
-    clearTimeout(timeoutId)
-  }
-}
-
-async function probeRedis(event: H3Event): Promise<'ok' | 'error'> {
-  try {
-    const redis = getRedisClient(event)
-    const result = await redis.ping()
-    return result === 'PONG' ? 'ok' : 'error'
-  } catch {
-    return 'error'
-  }
-}
 
 function isSmtpConfigured(event: H3Event): boolean {
   const runtimeConfig = useRuntimeConfig(event)
@@ -64,93 +27,57 @@ function isSmtpConfigured(event: H3Event): boolean {
   return requiredSmtpConfigValues.every((value) => Boolean(getOptionalRuntimeConfigString(value)))
 }
 
-async function probeSmtp(event: H3Event): Promise<'ok' | 'error' | 'unconfigured'> {
+async function probeSmtp(event: H3Event): Promise<ProbeStatus | 'unconfigured'> {
   if (!isSmtpConfigured(event)) {
     return 'unconfigured'
   }
 
-  try {
-    const transporter = getSmtpTransporter()
-    await withTimeout(
-      transporter.verify().then(() => undefined),
-      SMTP_PROBE_TIMEOUT_MS
-    )
-    return 'ok'
-  } catch {
-    return 'error'
-  }
+  return runProbe(async () => getSmtpTransporter().verify(), SMTP_PROBE_TIMEOUT_MS)
 }
 
+async function probeExternalApi(baseUrl: string | null | undefined) {
+  if (!baseUrl) {
+    return 'unconfigured'
+  }
+
+  // Any HTTP response (including 4xx/5xx) means the server is reachable.
+  // Only network errors or timeouts are treated as unavailable.
+  return runProbe(() =>
+    fetch(baseUrl, {
+      method: 'HEAD',
+      signal: AbortSignal.timeout(EXTERNAL_API_PROBE_TIMEOUT_MS),
+    })
+  )
+}
+
+/**
+ * Full diagnosis, for people and monitoring. Deploys look at `/health/ready` instead: here Redis,
+ * the external API or SMTP failing answers 200 with `degraded`, and only the database a 503.
+ */
 export default defineEventHandler(async (event) => {
-  // Reject proxied requests — direct Docker health checks have no X-Forwarded-For header.
-  if (getHeader(event, 'x-forwarded-for')) {
-    throw createError({ statusCode: 404 })
-  }
+  prepareHealthResponse(event)
 
-  setHeader(event, 'Cache-Control', 'no-store')
-
-  const checks: Record<string, string> = {}
-  let overallStatus: 'ok' | 'degraded' | 'error' = 'ok'
   const runtimeConfig = useRuntimeConfig(event)
+  const [database, redis, externalApi, smtp] = await Promise.all([
+    probeDatabase(),
+    getOptionalRuntimeConfigString(runtimeConfig.redisUrl) ? probeRedis(event) : 'unconfigured',
+    probeExternalApi(getOptionalRuntimeConfigString(runtimeConfig.externalApiBaseUrl)),
+    probeSmtp(event),
+  ])
 
-  // Database check — failure makes the app non-functional
-  try {
-    await withTimeout(
-      db.execute(sql`SELECT 1`).then(() => undefined),
-      DATABASE_PROBE_TIMEOUT_MS
-    )
-    checks.database = 'ok'
-  } catch {
-    checks.database = 'error'
-    overallStatus = 'error'
-  }
+  let status: 'ok' | 'degraded' | 'error' = 'ok'
 
-  // Redis check — required by rate limiting, cache coordination and background jobs
-  const redisUrl = getOptionalRuntimeConfigString(runtimeConfig.redisUrl)
-  if (!redisUrl) {
-    checks.redis = 'unconfigured'
-    if (overallStatus === 'ok') {
-      overallStatus = 'degraded'
-    }
-  } else {
-    const redisStatus = await probeRedis(event)
-    checks.redis = redisStatus
-
-    if (redisStatus === 'error' && overallStatus === 'ok') {
-      overallStatus = 'degraded'
-    }
-  }
-
-  // External API check — failure degrades but doesn't stop the app (cached data still served)
-  const externalApiBaseUrl = getOptionalRuntimeConfigString(runtimeConfig.externalApiBaseUrl)
-
-  if (externalApiBaseUrl) {
-    const apiStatus = await probeExternalApi(externalApiBaseUrl)
-    checks.externalApi = apiStatus
-
-    if (apiStatus === 'error' && overallStatus === 'ok') {
-      overallStatus = 'degraded'
-    }
-  } else {
-    checks.externalApi = 'unconfigured'
-  }
-
-  // SMTP check — impacts contact and newsletter email delivery flows
-  const smtpStatus = await probeSmtp(event)
-  checks.smtp = smtpStatus
-
-  if (smtpStatus === 'error' && overallStatus === 'ok') {
-    overallStatus = 'degraded'
-  }
-
-  if (overallStatus === 'error') {
+  if (database === 'error') {
+    status = 'error'
     setResponseStatus(event, 503)
+  } else if (redis !== 'ok' || externalApi === 'error' || smtp === 'error') {
+    status = 'degraded'
   }
 
   return {
-    status: overallStatus,
+    status,
     timestamp: new Date().toISOString(),
-    checks,
+    checks: { database, redis, externalApi, smtp },
     metrics: {
       externalAssetProxy: getExternalAssetProxyAgentStats(),
     },

@@ -69,7 +69,7 @@ COPY --from=builder --chown=node:node /app/drizzle /app/drizzle
 
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:${NITRO_PORT:-3000}/health || exit 1
+  CMD curl -fsS http://127.0.0.1:${NITRO_PORT:-3000}/health/ready || exit 1
 ENTRYPOINT ["node"]
 CMD ["/app/ops/start.mjs"]
 
@@ -98,5 +98,5 @@ COPY --from=builder --chown=1000:1000 /app/drizzle /app/drizzle
 EXPOSE 3000
 # Distroless has no `node` on PATH (nor a shell): the binary is /nodejs/bin/node, which is also the
 # image's entrypoint, so `docker compose run app /app/ops/migrate.mjs` works as on the debug image.
-HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["/nodejs/bin/node", "-e", "const port=process.env.NITRO_PORT||'3000';fetch('http://127.0.0.1:'+port+'/health').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))"]
+HEALTHCHECK --interval=30s --timeout=5s --start-period=30s --retries=3 CMD ["/nodejs/bin/node", "-e", "const port=process.env.NITRO_PORT||'3000';fetch('http://127.0.0.1:'+port+'/health/ready').then((response)=>process.exit(response.ok?0:1)).catch(()=>process.exit(1))"]
 CMD ["/app/ops/start.mjs"]
