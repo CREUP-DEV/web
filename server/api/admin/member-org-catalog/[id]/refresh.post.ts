@@ -6,6 +6,7 @@ import {
   getAssociatedMembersResponse,
   getSectorialesResponse,
 } from '../../../../utils/public/publicMembers'
+import { getLiveExternalApiCacheOptions } from '../../../../utils/cache/externalApiCache'
 import { throwAdminMutationError } from '../../../../utils/admin/adminErrors'
 import { cleanupUnusedAdminAssetSafely } from '../../../../utils/admin/adminAssetPublication'
 import { MEMBER_ORG_LOGOS_PUBLIC_PATH } from '~~/shared/constants/assetPaths'
@@ -26,12 +27,13 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, message: getAdminApiErrorMessage(event, 'notFound') })
     }
 
+    const cacheOptions = getLiveExternalApiCacheOptions(event)
     const liveItem =
       existingItem.source === 'asociado'
-        ? (await getAssociatedMembersResponse(event)).members.find(
+        ? (await getAssociatedMembersResponse(event, cacheOptions)).members.find(
             (member) => member.id === existingItem.sourceKey
           )
-        : (await getSectorialesResponse(event)).sectoriales.find(
+        : (await getSectorialesResponse(event, cacheOptions)).sectoriales.find(
             (sectorial) => sectorial.id === existingItem.sourceKey
           )
     if (!liveItem) {

@@ -10,6 +10,7 @@ import {
   getAssociatedMembersResponse,
   getSectorialesResponse,
 } from '../../../utils/public/publicMembers'
+import { getLiveExternalApiCacheOptions } from '../../../utils/cache/externalApiCache'
 import { idRouteParamSchema, validateRouteParams } from '../../../utils/validation'
 import { getAdminApiErrorMessage } from '../../../utils/locale/adminApiErrorMessages'
 import { cleanupUnusedAdminAssetSafely } from '../../../utils/admin/adminAssetPublication'
@@ -19,9 +20,8 @@ export default defineEventHandler(async (event) => {
   try {
     const { id } = validateRouteParams(event, idRouteParamSchema)
 
-    // The members feed is consulted before opening the transaction: `$fetch` here has no global
-    // timeout, and a slow source would otherwise pin a pooled connection and hold the row lock for
-    // as long as it took to answer. The row is re-read under the lock below, so an edit landing
+    // The members feed is consulted before opening the transaction: a slow source would otherwise
+    // pin a pooled connection and hold the row lock until it answered or timed out. The row is re-read under the lock below, so an edit landing
     // between the two steps is caught rather than acted on stale.
     const preliminary = await db.query.memberOrgCatalogEntries.findFirst({
       where: eq(memberOrgCatalogEntries.id, id),
@@ -31,14 +31,15 @@ export default defineEventHandler(async (event) => {
       throw createError({ statusCode: 404, message: getAdminApiErrorMessage(event, 'notFound') })
     }
 
+    const cacheOptions = getLiveExternalApiCacheOptions(event)
     const listedUpstream =
       preliminary.sourceKey === null
         ? false
         : preliminary.source === 'asociado'
-          ? (await getAssociatedMembersResponse(event)).members.some(
+          ? (await getAssociatedMembersResponse(event, cacheOptions)).members.some(
               (member) => member.id === preliminary.sourceKey
             )
-          : (await getSectorialesResponse(event)).sectoriales.some(
+          : (await getSectorialesResponse(event, cacheOptions)).sectoriales.some(
               (sectorial) => sectorial.id === preliminary.sourceKey
             )
 

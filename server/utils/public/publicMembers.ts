@@ -9,7 +9,12 @@ import {
 } from '~~/shared/utils/social'
 import { getPublicApiErrorMessage } from '../locale/apiErrorMessages'
 import { toExternalImageProxyUrlWithKindHint } from '../external/externalAssetKind'
-import { getExternalApiCacheOptions, withExternalApiSWRCache } from '../cache/externalApiCache'
+import { fetchIntranetJson } from '../external/intranetFetch'
+import {
+  getExternalApiCacheOptions,
+  withExternalApiSWRCache,
+  type ExternalApiCacheOptions,
+} from '../cache/externalApiCache'
 import { logError } from '../core/logger'
 import { getRequestLocaleContext } from '../locale/requestLocale'
 import { getRequiredExternalApiBaseUrl } from '../core/runtimeConfig'
@@ -202,9 +207,11 @@ function buildPublicMembersCacheKey(event: H3Event, scope: string) {
   }
 }
 
-async function loadAssociatedMembers(event: H3Event) {
+async function loadAssociatedMembers(
+  event: H3Event,
+  cacheOptions = getExternalApiCacheOptions(event)
+) {
   const { configuredBaseUrl, cacheKey } = buildPublicMembersCacheKey(event, 'members')
-  const cacheOptions = getExternalApiCacheOptions(event)
 
   return withExternalApiSWRCache(
     cacheKey,
@@ -213,7 +220,7 @@ async function loadAssociatedMembers(event: H3Event) {
 
       let payload: unknown
       try {
-        payload = await $fetch(endpoint)
+        payload = await fetchIntranetJson(endpoint)
       } catch (error) {
         logError('external.members.fetch', error, { endpoint }, event)
         throw createError({
@@ -293,9 +300,8 @@ async function loadAssociatedMembers(event: H3Event) {
   )
 }
 
-async function loadSectoriales(event: H3Event) {
+async function loadSectoriales(event: H3Event, cacheOptions = getExternalApiCacheOptions(event)) {
   const { configuredBaseUrl, cacheKey } = buildPublicMembersCacheKey(event, 'sectoriales')
-  const cacheOptions = getExternalApiCacheOptions(event)
 
   return withExternalApiSWRCache(
     cacheKey,
@@ -304,7 +310,7 @@ async function loadSectoriales(event: H3Event) {
 
       let payload: unknown
       try {
-        payload = await $fetch(endpoint)
+        payload = await fetchIntranetJson(endpoint)
       } catch (error) {
         logError('external.sectoriales.fetch', error, { endpoint }, event)
         throw createError({
@@ -388,7 +394,7 @@ async function loadTeamAreas(event: H3Event) {
 
       let payload: unknown
       try {
-        payload = await $fetch(endpoint)
+        payload = await fetchIntranetJson(endpoint)
       } catch (error) {
         logError('external.organigrama.fetch', error, { endpoint }, event)
         throw createError({
@@ -503,12 +509,18 @@ async function loadTeamAreas(event: H3Event) {
   )
 }
 
-export async function getAssociatedMembersResponse(event: H3Event) {
-  return loadAssociatedMembers(event)
+export async function getAssociatedMembersResponse(
+  event: H3Event,
+  cacheOptions?: ExternalApiCacheOptions
+) {
+  return loadAssociatedMembers(event, cacheOptions)
 }
 
-export async function getSectorialesResponse(event: H3Event) {
-  return loadSectoriales(event)
+export async function getSectorialesResponse(
+  event: H3Event,
+  cacheOptions?: ExternalApiCacheOptions
+) {
+  return loadSectoriales(event, cacheOptions)
 }
 
 export async function getTeamAreasResponse(event: H3Event) {

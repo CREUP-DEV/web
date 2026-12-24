@@ -10,6 +10,11 @@ import { logError } from '../core/logger'
 export interface ExternalApiCacheOptions {
   maxAgeSeconds: number
   staleSeconds: number
+  /**
+   * Past `staleSeconds`, answer with the last valid value when the refresh fails. On by default;
+   * see `getLiveExternalApiCacheOptions` for the callers that need to see the failure.
+   */
+  serveExpiredOnError?: boolean
 }
 
 interface CacheEntry<T> {
@@ -22,8 +27,13 @@ interface CacheEntry<T> {
 const EXTERNAL_API_CACHE_LOCK_TTL_MS = 30_000
 const EXTERNAL_API_CACHE_WAIT_TIMEOUT_MS = 5_000
 const EXTERNAL_API_CACHE_WAIT_INTERVAL_MS = 100
-const EXTERNAL_API_CACHE_TTL_BUFFER_SECONDS = 60
+/** How long the last valid value outlives `staleSeconds`, for an upstream that stays down. */
+const EXTERNAL_API_CACHE_LAST_VALID_SECONDS = 24 * 60 * 60
+/** After a failed refresh, how long a cached value is served without asking upstream again. */
+const EXTERNAL_API_CACHE_FAILURE_COOLDOWN_MS = 30_000
 const externalApiPendingRefreshes = new Map<string, Promise<unknown>>()
+/** Only keys with a cached value get here, so request parameters cannot grow it. */
+const externalApiRetryAfter = new Map<string, number>()
 
 const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms))
 
@@ -61,7 +71,7 @@ const writeCacheEntry = async <T>(key: string, value: T, options: ExternalApiCac
     updatedAt: now,
   }
   const ttlSeconds =
-    Math.max(options.maxAgeSeconds, options.staleSeconds) + EXTERNAL_API_CACHE_TTL_BUFFER_SECONDS
+    Math.max(options.maxAgeSeconds, options.staleSeconds) + EXTERNAL_API_CACHE_LAST_VALID_SECONDS
 
   await redis.set(dataKey, JSON.stringify(record), 'EX', ttlSeconds)
   return record
@@ -139,11 +149,31 @@ const refreshCacheEntry = async <T>(
   })()
 
   externalApiPendingRefreshes.set(key, refreshPromise)
-  refreshPromise.finally(() => {
-    externalApiPendingRefreshes.delete(key)
-  })
+  // The caller handles the rejection; this derived promise must not raise it a second time.
+  void refreshPromise
+    .finally(() => {
+      externalApiPendingRefreshes.delete(key)
+    })
+    .catch(() => undefined)
 
   return refreshPromise
+}
+
+/** Refreshes a key that already has a value, holding off the next attempt when this one fails. */
+const refreshExistingCacheEntry = async <T>(
+  key: string,
+  fetcher: () => Promise<T>,
+  options: ExternalApiCacheOptions
+) => {
+  try {
+    const value = await refreshCacheEntry(key, fetcher, options)
+    externalApiRetryAfter.delete(key)
+    return value
+  } catch (error) {
+    externalApiRetryAfter.set(key, Date.now() + EXTERNAL_API_CACHE_FAILURE_COOLDOWN_MS)
+    logError('external-api-cache.refresh', error, { cacheKey: key })
+    throw error
+  }
 }
 
 export function getExternalApiCacheOptions(event: H3Event): ExternalApiCacheOptions {
@@ -154,6 +184,14 @@ export function getExternalApiCacheOptions(event: H3Event): ExternalApiCacheOpti
     maxAgeSeconds,
     staleSeconds: Math.max(staleSeconds, maxAgeSeconds),
   }
+}
+
+/**
+ * For admin syncs and "refresh from source" actions: a value past `staleSeconds` is not the
+ * source's current state, so a failed refresh has to surface as a failure.
+ */
+export function getLiveExternalApiCacheOptions(event: H3Event): ExternalApiCacheOptions {
+  return { ...getExternalApiCacheOptions(event), serveExpiredOnError: false }
 }
 
 export function setExternalApiCacheHeaders(
@@ -181,11 +219,19 @@ export async function withExternalApiSWRCache<T>(
       return existingEntry.value
     }
 
+    const coolingDown = now < (externalApiRetryAfter.get(key) ?? 0)
+
     if (now <= existingEntry.staleUntil) {
-      void refreshCacheEntry(key, fetcher, options).catch((error) => {
-        logError('external-api-cache.refresh', error, { cacheKey: key })
-      })
+      if (!coolingDown) {
+        void refreshExistingCacheEntry(key, fetcher, options).catch(() => undefined)
+      }
       return existingEntry.value
+    }
+
+    if (options.serveExpiredOnError !== false) {
+      return coolingDown
+        ? existingEntry.value
+        : refreshExistingCacheEntry(key, fetcher, options).catch(() => existingEntry.value)
     }
   }
 

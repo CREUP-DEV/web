@@ -2,6 +2,7 @@ import type { H3Event } from 'h3'
 import { createError } from 'h3'
 import { getPublicApiErrorMessage } from '../locale/apiErrorMessages'
 import { getExternalApiCacheOptions, withExternalApiSWRCache } from '../cache/externalApiCache'
+import { fetchIntranetJson } from '../external/intranetFetch'
 import { toExternalPdfProxyUrl } from '../external/externalAssetUrl'
 import {
   getRequiredExternalApiBaseUrl,
@@ -179,7 +180,7 @@ async function buildPolicyDocumentFileRegistryFromExternal(
   )
 
   const endpoint = new URL(POLICY_DOCUMENT_ENDPOINT_BY_TYPE[type], configuredBaseUrl).toString()
-  const payload = await $fetch<unknown>(endpoint)
+  const payload = await fetchIntranetJson(endpoint)
   const byFileName: Record<string, string> = {}
   const bySourceUrl: Record<string, string> = {}
 

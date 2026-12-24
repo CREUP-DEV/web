@@ -7,6 +7,7 @@ import {
   withExternalApiSWRCache,
 } from '../utils/cache/externalApiCache'
 import { toExternalImageProxyUrl } from '../utils/external/externalAssetUrl'
+import { fetchIntranetJson } from '../utils/external/intranetFetch'
 import { getRequiredExternalApiBaseUrl } from '../utils/core/runtimeConfig'
 import { logError } from '../utils/core/logger'
 import { getPublicApiErrorMessage } from '../utils/locale/apiErrorMessages'
@@ -37,7 +38,7 @@ export default defineCachedEventHandler(
 
           let payload: unknown
           try {
-            payload = await $fetch(endpoint)
+            payload = await fetchIntranetJson(endpoint)
           } catch (error) {
             logError('public.about-page.member-count.fetch', error, { endpoint }, event)
             throw createError({

@@ -4,6 +4,7 @@ import { getPublicApiErrorMessage } from '../locale/apiErrorMessages'
 import { getExternalApiCacheOptions, withExternalApiSWRCache } from '../cache/externalApiCache'
 import { logError } from '../core/logger'
 import { getRequiredExternalApiBaseUrl } from '../core/runtimeConfig'
+import { fetchIntranetJson } from './intranetFetch'
 import { externalOrganigramaResponseSchema } from '../validation'
 
 const normalizeCalendarId = (value: string) => value.trim().toLowerCase()
@@ -19,16 +20,16 @@ export async function assertMemberCalendarIsPublic(event: H3Event, calendarId: s
   const unavailableForMemberMessage = getPublicApiErrorMessage(event, 'publicAgendaNotAvailable')
 
   const allowedCalendars = await withExternalApiSWRCache(
-    `external-api:organigrama:public-calendar-ids:${configuredBaseUrl}`,
+    `external-api:organigrama:public-calendar-ids:v2:${configuredBaseUrl}`,
     async () => {
       const endpoint = new URL('/api/organigrama', configuredBaseUrl).toString()
 
       let payload: unknown
       try {
-        payload = await $fetch(endpoint)
+        payload = await fetchIntranetJson(endpoint)
       } catch (error) {
         logError('member-calendar.organigrama.fetch', error, { endpoint }, event)
-        return null
+        throw createError({ statusCode: 502, message: unavailableMessage })
       }
 
       const parsedPayload = externalOrganigramaResponseSchema.safeParse(payload)
@@ -41,7 +42,7 @@ export async function assertMemberCalendarIsPublic(event: H3Event, calendarId: s
           },
           event
         )
-        return null
+        throw createError({ statusCode: 502, message: unavailableMessage })
       }
 
       return parsedPayload.data.data.flatMap((area) =>
@@ -55,7 +56,14 @@ export async function assertMemberCalendarIsPublic(event: H3Event, calendarId: s
       )
     },
     getExternalApiCacheOptions(event)
-  )
+  ).catch((error) => {
+    // The fetcher throws instead of returning null, which would replace the last valid list.
+    if (error?.statusCode === 502) {
+      return null
+    }
+
+    throw error
+  })
 
   if (allowedCalendars === null) {
     logError(

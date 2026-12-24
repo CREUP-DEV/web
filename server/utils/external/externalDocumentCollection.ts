@@ -9,6 +9,7 @@ import {
 } from '../cache/externalApiCache'
 import { logError } from '../core/logger'
 import { getRequiredExternalApiBaseUrl } from '../core/runtimeConfig'
+import { fetchIntranetJson } from './intranetFetch'
 
 interface FetchExternalDocumentCollectionOptions<TParsed, TResult> {
   apiPath: string
@@ -38,7 +39,7 @@ export async function fetchExternalDocumentCollection<TParsed, TResult>(
 
       let payload: unknown
       try {
-        payload = await $fetch(endpoint)
+        payload = await fetchIntranetJson(endpoint)
       } catch (error) {
         logError(options.fetchLogKey, error, { endpoint, ...options.logMeta }, event)
         throw createError({

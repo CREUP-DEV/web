@@ -5,6 +5,7 @@ import { getPublicApiErrorMessage } from '../locale/apiErrorMessages'
 import { getExternalApiCacheOptions, withExternalApiSWRCache } from '../cache/externalApiCache'
 import { toExternalImageProxyUrlWithKindHint } from './externalAssetKind'
 import { toExternalPdfProxyUrl } from './externalAssetUrl'
+import { fetchIntranetJson } from './intranetFetch'
 import { logError } from '../core/logger'
 import {
   getRequiredExternalApiBaseUrl,
@@ -139,7 +140,7 @@ export async function getEventsPayload(event: H3Event): Promise<EventsPayload> {
 
       let payload: unknown
       try {
-        payload = await $fetch(endpoint)
+        payload = await fetchIntranetJson(endpoint)
       } catch (error) {
         logError('external.events.fetch', error, { endpoint }, event)
         throw createError({

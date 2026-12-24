@@ -1,5 +1,6 @@
 import type { H3Event } from 'h3'
 import { and, eq, inArray, notExists, notInArray, sql } from 'drizzle-orm'
+import pLimit from 'p-limit'
 import { db } from '../../db'
 import {
   areaCatalogEntries,
@@ -11,7 +12,7 @@ import type { AreaNameSnapshot, MemberOrgSource } from '../../db/schema/activity
 import { logError } from '../core/logger'
 import { getAssociatedMembersResponse, getSectorialesResponse } from '../public/publicMembers'
 import { fetchMandateDetail, fetchMandatesList } from '../external/mandateDetail'
-import { getExternalApiCacheOptions } from '../cache/externalApiCache'
+import { getLiveExternalApiCacheOptions } from '../cache/externalApiCache'
 import { getRequiredExternalApiBaseUrl } from '../core/runtimeConfig'
 
 const MAX_SANITIZED_ERROR_LENGTH = 200
@@ -90,12 +91,13 @@ export async function getCatalogSyncState(catalogKey: 'area' | 'member-org') {
 export async function syncAreaCatalog(event: H3Event) {
   await runCatalogSync('area', 'admin.area-catalog.sync', async () => {
     const externalBaseUrl = getRequiredExternalApiBaseUrl(event)
-    const cacheOptions = getExternalApiCacheOptions(event)
+    const cacheOptions = getLiveExternalApiCacheOptions(event)
     const mandates = await fetchMandatesList(externalBaseUrl, cacheOptions, event)
 
+    const detailLimit = pLimit(3)
     const details = await Promise.all(
       mandates.map((mandate) =>
-        fetchMandateDetail(externalBaseUrl, mandate.id, cacheOptions, event)
+        detailLimit(() => fetchMandateDetail(externalBaseUrl, mandate.id, cacheOptions, event))
       )
     )
 
@@ -172,9 +174,10 @@ export async function syncAreaCatalog(event: H3Event) {
  * skipped entirely (never synced, never selectable) rather than risking a bogus/colliding row. */
 export async function syncMemberOrgCatalog(event: H3Event) {
   await runCatalogSync('member-org', 'admin.member-org-catalog.sync', async () => {
+    const cacheOptions = getLiveExternalApiCacheOptions(event)
     const [{ members }, { sectoriales }] = await Promise.all([
-      getAssociatedMembersResponse(event),
-      getSectorialesResponse(event),
+      getAssociatedMembersResponse(event, cacheOptions),
+      getSectorialesResponse(event, cacheOptions),
     ])
 
     const items: Array<{

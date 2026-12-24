@@ -1,11 +1,13 @@
 import type { ExternalApiCacheOptions } from '../cache/externalApiCache'
 import type { H3Event } from 'h3'
+import pLimit from 'p-limit'
 import {
   getDefaultPublicApiErrorMessage,
   getPublicApiErrorMessage,
 } from '../locale/apiErrorMessages'
 import { withExternalApiSWRCache } from '../cache/externalApiCache'
 import { toExternalImageProxyUrlWithKindHint } from './externalAssetKind'
+import { fetchIntranetJson } from './intranetFetch'
 import { logError } from '../core/logger'
 import {
   type externalOrganigramaMemberSocialSchema,
@@ -215,7 +217,7 @@ async function fetchExternalMandates(
 
   let payload: unknown
   try {
-    payload = await $fetch(endpoint)
+    payload = await fetchIntranetJson(endpoint)
   } catch (error) {
     logError('external.mandates.fetch', error, { endpoint }, event)
     throw createError({
@@ -309,7 +311,7 @@ export async function fetchMandateDetail(
 
       let payload: unknown
       try {
-        payload = await $fetch(endpoint)
+        payload = await fetchIntranetJson(endpoint)
       } catch (error) {
         logError('external.mandate-detail.fetch', error, { endpoint, mandateId }, event)
         throw createError({
@@ -343,6 +345,8 @@ export async function fetchMandateDetail(
       }
 
       const externalAreas = parsed.data.data
+      // One limiter bounds the image probes of every area, as in publicMembers.ts.
+      const probeLimit = pLimit(5)
       const areas: AreaTermOutput[] = await Promise.all(
         externalAreas
           .sort(
@@ -379,13 +383,12 @@ export async function fetchMandateDetail(
                     member: {
                       order: member.order,
                       denomination: normalizeText(member.denomination) || null,
-                      photo: await toExternalImageProxyUrlWithKindHint(
-                        normalizeText(member.web_photo),
-                        {
+                      photo: await probeLimit(() =>
+                        toExternalImageProxyUrlWithKindHint(normalizeText(member.web_photo), {
                           event,
                           forceProxyRelative: true,
                           publicPathBase: ABOUT_IMAGE_PUBLIC_PATH,
-                        }
+                        })
                       ),
                       email: normalizeText(member.email) || '',
                       name: normalizeText(member.name) || '',
