@@ -6,6 +6,7 @@ import { logError, logInfo } from '../utils/core/logger'
 import { getRequiredSiteUrl } from '../utils/core/runtimeConfig'
 import { normalizeBaseUrl } from '../utils/core/urlBuilder'
 import { sendNewsletterCampaignEmail } from '../utils/email/newsletterCampaignMailer'
+import { isPermanentRecipientRejection } from '../utils/email/smtpRecipientRejection'
 import {
   createCampaignEmailRenderer,
   loadCampaignRenderContext,
@@ -149,6 +150,10 @@ export async function processNewsletterCampaignDeliveryRun(
               deliveryId: delivery.id,
               subscriberId: subscriber.id,
             })
+
+            if (!isPermanentRecipientRejection(error)) {
+              return
+            }
 
             try {
               await deactivateCampaignSubscriberOnBounce(subscriber.id)

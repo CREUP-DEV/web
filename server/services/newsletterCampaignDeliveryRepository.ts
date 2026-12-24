@@ -1,11 +1,12 @@
 import { createId } from '@paralleldrive/cuid2'
-import { and, asc, count, eq, inArray, isNull, lt, lte, or, sql } from 'drizzle-orm'
+import { and, asc, count, eq, inArray, isNull, like, lt, lte, or, sql } from 'drizzle-orm'
 import { db } from '../db'
 import {
   newsletterCampaignDeliveries,
   newsletterCampaigns,
   newsletterSubscribers,
 } from '../db/schema'
+import { isPermanentRecipientRejection } from '../utils/email/smtpRecipientRejection'
 import {
   NEWSLETTER_CONSENT_SOURCES,
   NEWSLETTER_SUBSCRIPTION_EVENT_TYPES,
@@ -27,6 +28,13 @@ import type { NewsletterCampaignRecord } from './newsletterCampaignDeliveryLease
 
 const NEWSLETTER_DELIVERY_SEED_CHUNK_SIZE = 500
 const NEWSLETTER_DELIVERY_BATCH_SIZE = 50
+
+/**
+ * Starts the `last_error` of a delivery whose mailbox the server refused for good. It is what tells
+ * those failures apart later: failures without it (ours, temporary, or stored before it existed)
+ * never count towards unsubscribing anyone.
+ */
+const RECIPIENT_REJECTED_PREFIX = 'recipient-rejected: '
 
 /**
  * Either the pool or a transaction the caller is already inside. The admin endpoints run these
@@ -53,7 +61,8 @@ export interface NewsletterCampaignDeliverySummary {
 
 function normalizeDeliveryError(error: unknown) {
   if (error instanceof Error) {
-    return error.message.slice(0, 500)
+    const prefix = isPermanentRecipientRejection(error) ? RECIPIENT_REJECTED_PREFIX : ''
+    return `${prefix}${error.message}`.slice(0, 500)
   }
 
   return 'No se pudo enviar el correo'
@@ -281,6 +290,7 @@ export async function claimNewsletterCampaignDeliveryBatch(
   }))
 }
 
+/** Unsubscribes an address refused for good in `NEWSLETTER_DELIVERY_MAX_ATTEMPTS` campaigns. */
 export async function deactivateCampaignSubscriberOnBounce(subscriberId: string) {
   await db.transaction(async (tx) => {
     const subscriber = await tx.query.newsletterSubscribers.findFirst({
@@ -301,7 +311,8 @@ export async function deactivateCampaignSubscriberOnBounce(subscriberId: string)
       .where(
         and(
           eq(newsletterCampaignDeliveries.subscriberId, subscriberId),
-          eq(newsletterCampaignDeliveries.status, NEWSLETTER_DELIVERY_STATUS.failed)
+          eq(newsletterCampaignDeliveries.status, NEWSLETTER_DELIVERY_STATUS.failed),
+          like(newsletterCampaignDeliveries.lastError, `${RECIPIENT_REJECTED_PREFIX}%`)
         )
       )
 
