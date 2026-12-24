@@ -12,6 +12,20 @@ require_command() {
   }
 }
 
+# True when $1 is an image of exactly IMAGE_NAME: name:tag or name@sha256:digest.
+is_app_image() {
+  local rest="${1#"$IMAGE_NAME"}"
+  [ "$rest" != "$1" ] &&
+    [[ "$rest" =~ ^(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127}|@sha256:[0-9a-f]{64})$ ]]
+}
+
+require_app_image() {
+  is_app_image "$1" || {
+    printf 'ERROR: %s is not an image of %s (expected %s:<tag> or %s@sha256:<digest>)\n' "$1" "$IMAGE_NAME" "$IMAGE_NAME" "$IMAGE_NAME" >&2
+    exit 1
+  }
+}
+
 # Under WSL (what a bare `bash` typed in PowerShell or cmd resolves to) the Linux
 # ssh reads the distro's own ~/.ssh, which has none of the keys or host aliases in
 # the Windows user's %USERPROFILE%\.ssh — the ones Git Bash and the Windows
@@ -48,7 +62,8 @@ COMPOSE_DIR="${COMPOSE_DIR:-$REMOTE_DIR}"
 COMPOSE_APP_SERVICE="${COMPOSE_APP_SERVICE:-app}"
 COMPOSE_POSTGRES_SERVICE="${COMPOSE_POSTGRES_SERVICE:-postgres}"
 COMPOSE_NGINX_SERVICE="${COMPOSE_NGINX_SERVICE:-nginx}"
-ROLLBACK_IMAGE_FILE="${ROLLBACK_IMAGE_FILE:-.last_app_image}"
+# As in deploy.sh. The old .last_app_image is never read: the Intranet wrote it too.
+ROLLBACK_IMAGE_FILE="${ROLLBACK_IMAGE_FILE:-.last_web_image}"
 # Same as deploy.sh and clone-prod-db.sh: the VPS env file with the app's DATABASE_URL.
 PROD_ENV_FILE="${PROD_ENV_FILE:-web/.env}"
 case "$PROD_ENV_FILE" in
@@ -108,15 +123,21 @@ elif [ -n "${IMAGE_TAG:-}" ]; then
   ROLLBACK_IMAGE="${IMAGE_NAME}:${IMAGE_TAG}"
 else
   log "Read saved rollback image"
+  read_status=0
   ROLLBACK_IMAGE="$(
-    "$SSH_BIN" "$VPS_HOST" "cd '$COMPOSE_DIR' && test -s '$ROLLBACK_IMAGE_FILE' && cat '$ROLLBACK_IMAGE_FILE'"
-  )"
+    "$SSH_BIN" "$VPS_HOST" "cd '$COMPOSE_DIR' && if test -s '$ROLLBACK_IMAGE_FILE'; then cat '$ROLLBACK_IMAGE_FILE'; else exit 3; fi"
+  )" || read_status=$?
+  if [ "$read_status" -eq 3 ]; then
+    printf 'ERROR: the VPS has no %s yet (the next deploy writes it). Name the image: bash ./rollback.sh <tag>\n' "$ROLLBACK_IMAGE_FILE" >&2
+    printf 'The old .last_app_image is not used: the Intranet wrote it too, so it may name its image\n' >&2
+    exit 1
+  elif [ "$read_status" -ne 0 ]; then
+    printf 'ERROR: could not read %s on the VPS (exit %s)\n' "$ROLLBACK_IMAGE_FILE" "$read_status" >&2
+    exit 1
+  fi
 fi
 
-if [ -z "$ROLLBACK_IMAGE" ]; then
-  printf 'ERROR: rollback image is empty\n' >&2
-  exit 1
-fi
+require_app_image "$ROLLBACK_IMAGE"
 
 log "Rollback to: $ROLLBACK_IMAGE"
 

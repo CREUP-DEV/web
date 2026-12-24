@@ -14,6 +14,21 @@ require_command() {
   }
 }
 
+# True when $1 is an image of exactly IMAGE_NAME: name:tag or name@sha256:digest. Also sent to
+# the VPS.
+is_app_image() {
+  local rest="${1#"$IMAGE_NAME"}"
+  [ "$rest" != "$1" ] &&
+    [[ "$rest" =~ ^(:[A-Za-z0-9_][A-Za-z0-9._-]{0,127}|@sha256:[0-9a-f]{64})$ ]]
+}
+
+require_app_image() {
+  is_app_image "$1" || {
+    printf 'ERROR: %s is not an image of %s (expected %s:<tag> or %s@sha256:<digest>)\n' "$1" "$IMAGE_NAME" "$IMAGE_NAME" "$IMAGE_NAME" >&2
+    exit 1
+  }
+}
+
 # Under WSL (what a bare `bash` typed in PowerShell or cmd resolves to) the Linux
 # ssh reads the distro's own ~/.ssh, which has none of the keys or host aliases in
 # the Windows user's %USERPROFILE%\.ssh — the ones Git Bash and the Windows
@@ -345,6 +360,8 @@ remote_compose_up() {
 set -euo pipefail
 
 ROLLBACK_IMAGE_FILE="${ROLLBACK_IMAGE_FILE}"
+IMAGE_NAME="${IMAGE_NAME}"
+$(declare -f is_app_image)
 
 # Host directories behind the app's data bind mounts, as Compose itself resolves them. Relative
 # paths in the app's compose file resolve against that file's own directory, and its \${APP_*_DIR}
@@ -457,6 +474,10 @@ save_current_app_image_for_rollback() {
   current_image="\$(resolve_current_app_image "\$service" "\$image_name")"
   if [ -z "\$current_image" ]; then
     echo "== Rollback image: no running app container found =="
+    return
+  fi
+  if ! is_app_image "\$current_image"; then
+    echo "WARNING: the current app runs \$current_image, not an image of \$image_name: \$rollback_file left as it was" >&2
     return
   fi
 
@@ -763,6 +784,7 @@ if [ -z "${IMAGE_TAG:-}" ]; then
   fi
 fi
 IMAGE="${IMAGE:-${IMAGE_NAME}:${IMAGE_TAG}}"
+require_app_image "$IMAGE"
 DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/amd64}"
 APPLY_MIGRATIONS_ON_DEPLOY="${APPLY_MIGRATIONS_ON_DEPLOY:-true}"
 COMPOSE_DIR="${COMPOSE_DIR:-$REMOTE_DIR}"
@@ -770,7 +792,8 @@ COMPOSE_APP_SERVICE="${COMPOSE_APP_SERVICE:-app}"
 COMPOSE_POSTGRES_SERVICE="${COMPOSE_POSTGRES_SERVICE:-postgres}"
 COMPOSE_NGINX_SERVICE="${COMPOSE_NGINX_SERVICE:-nginx}"
 DEPLOY_IMAGE_RETENTION="${DEPLOY_IMAGE_RETENTION:-2}"
-ROLLBACK_IMAGE_FILE="${ROLLBACK_IMAGE_FILE:-.last_app_image}"
+# The web's own pointer: COMPOSE_DIR is shared, and the Intranet wrote .last_app_image too.
+ROLLBACK_IMAGE_FILE="${ROLLBACK_IMAGE_FILE:-.last_web_image}"
 # The env file on the VPS that holds the app's DATABASE_URL, as in clone-prod-db.sh: on the CREUP
 # VPS the app lives in a subdirectory of a shared Compose project.
 PROD_ENV_FILE="${PROD_ENV_FILE:-web/.env}"

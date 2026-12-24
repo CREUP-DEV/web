@@ -430,7 +430,7 @@ El archivo Compose define:
 
 **Los servicios no están expuestos a la red del host** salvo `app` en `APP_PORT` (por defecto `3000`) cuando NGINX corre en el host. Si NGINX corre como servicio Docker, lo normal es no publicar `APP_PORT` y hacer proxy por la red interna al puerto `3000` del contenedor.
 
-El healthcheck de la app se define en el `Dockerfile`; el Compose lo hereda de la imagen. Solo añade `healthcheck:` en Compose si necesitas sobrescribirlo para un entorno concreto. `APP_PORT` es el puerto publicado en el host; dentro del contenedor Nitro escucha en `3000`.
+El healthcheck de la app se define en el `Dockerfile` (`/health/ready`: base de datos y Redis); el Compose lo hereda de la imagen. Solo añade `healthcheck:` en Compose si necesitas sobrescribirlo para un entorno concreto. `APP_PORT` es el puerto publicado en el host; dentro del contenedor Nitro escucha en `3000`.
 
 También es válido que este proyecto viva como archivo incluido desde un Compose raíz compartido:
 
@@ -470,7 +470,7 @@ COMPOSE_NGINX_SERVICE=nginx
 GHCR_USERNAME=tu-usuario-github
 GHCR_TOKEN=ghp_xxxxxxxxxxxxxxxxxxxx
 
-IMAGE_NAME=ghcr.io/CREUP-DEV/web
+IMAGE_NAME=ghcr.io/creup-dev/web
 DOCKER_PLATFORM=linux/amd64
 APPLY_MIGRATIONS_ON_DEPLOY=true
 DEPLOY_IMAGE_RETENTION=2
@@ -593,11 +593,13 @@ Configuración en GitHub, una sola vez:
 
 ### Rollback
 
-Cada despliegue guarda la imagen que estaba corriendo en `.last_app_image` dentro del directorio de Compose del VPS, solo si estaba sana: tras un despliegue fallido conserva la última buena. Para volver a esa imagen desde tu ordenador (el rollback espera a que la app esté sana):
+Cada despliegue guarda la imagen que estaba corriendo en `.last_web_image` dentro del directorio de Compose del VPS, solo si estaba sana: tras un despliegue fallido conserva la última buena. Para volver a esa imagen desde tu ordenador (el rollback espera a que la app esté sana):
 
 ```bash
 bash ./rollback.sh
 ```
+
+Hasta diciembre de 2026 el fichero era `.last_app_image`, que la Intranet escribía en el mismo directorio y podía apuntar a su imagen. Ya no se lee ni se escribe: hasta el primer despliegue que cree `.last_web_image`, `rollback.sh` sin argumentos se para y pide una etiqueta. `deploy.sh` y `rollback.sh` solo aceptan imágenes de `IMAGE_NAME`, por etiqueta o por digest.
 
 También puedes volver a una etiqueta concreta:
 
@@ -610,7 +612,7 @@ O ejecutar el rollback manual en el VPS:
 ```bash
 # En el VPS
 cd /opt/creup-web
-WEB_IMAGE=ghcr.io/CREUP-DEV/web:<etiqueta-anterior> docker compose up -d "$COMPOSE_APP_SERVICE"
+WEB_IMAGE=ghcr.io/creup-dev/web:<etiqueta-anterior> docker compose up -d --no-deps "$COMPOSE_APP_SERVICE"
 ```
 
 Las migraciones son **unidireccionales** (nunca edites archivos de migración existentes). Si una migración debe revertirse, escribe una nueva migración que deshaga el cambio.
@@ -711,7 +713,12 @@ rsync -az --delete \
 Valores posibles por check: `ok`, `error`, `unconfigured`, `degraded`.
 Estado global: `ok` (200), `degraded` (200) o `error` (503).
 
-**Importante:** El endpoint rechaza peticiones con cabecera `X-Forwarded-For` (devuelve 404). Solo puede alcanzarse mediante peticiones directas en el VPS, no a través de NGINX. Bloquéalo en NGINX con `deny all` como se muestra en la sección 5c.
+`/health` es el diagnóstico completo. Hay otras dos rutas para orquestación:
+
+- `GET /health/ready`: 200 solo si responden la base de datos y Redis; si no, 503. Es el healthcheck de la imagen y lo que espera `deploy.sh`, así que una caída de la Intranet o del SMTP no hace fallar un despliegue, y una de Redis sí.
+- `GET /health/live`: 200 mientras el proceso responda, sin comprobar dependencias.
+
+**Importante:** Las tres rutas rechazan peticiones con cabecera `X-Forwarded-For` (devuelven 404). Solo pueden alcanzarse mediante peticiones directas en el VPS, no a través de NGINX. Bloquéalas en NGINX con `deny all` como se muestra en la sección 5c.
 
 ### Health check automatizado
 
