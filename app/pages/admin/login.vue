@@ -44,7 +44,11 @@ watch(
   () => route.query.error,
   (queryError) => {
     if (typeof queryError === 'string' && queryError.length > 0) {
-      error.value = t('admin.login.errorAccountSignIn')
+      // Set by the sign-in gate in server/utils/auth/googleIdentity.ts.
+      error.value =
+        queryError === 'identity_conflict'
+          ? t('admin.login.errorIdentityConflict')
+          : t('admin.login.errorAccountSignIn')
     }
   },
   { immediate: true }

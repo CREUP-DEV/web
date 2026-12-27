@@ -21,6 +21,7 @@ interface AdminAccessItem {
   image: string | null
   active: boolean
   protectedByEnv: boolean
+  linked: boolean
   source: 'env' | 'database' | 'both'
   lastAccessAt: string | null
   createdAt: string | null
@@ -61,6 +62,8 @@ const isInitialLoading = computed(() => pending.value && !data.value && !fetchEr
 const isSubmitting = ref(false)
 const isTogglingId = ref<string | null>(null)
 const isDeleting = ref(false)
+const isRelinking = ref(false)
+const itemToRelink = ref<AdminAccessItem | null>(null)
 const accessImageFailures = reactive<Record<string, boolean>>({})
 const accessImageLoaded = reactive<Record<string, boolean>>({})
 
@@ -202,6 +205,7 @@ const handleCreate = async () => {
           image: null,
           active: response.data.active,
           protectedByEnv: false,
+          linked: false,
           source: 'database',
           lastAccessAt: null,
           createdAt: response.data.createdAt,
@@ -266,6 +270,29 @@ const toggleAccess = async (item: AdminAccessItem) => {
     })
   } finally {
     isTogglingId.value = null
+  }
+}
+
+const handleRelink = async () => {
+  const item = itemToRelink.value
+  if (!item?.databaseId) {
+    return
+  }
+
+  isRelinking.value = true
+
+  try {
+    await $fetch(`/api/admin/access/${item.databaseId}/relink`, { method: 'POST' })
+    itemToRelink.value = null
+    toast.add({ title: t('admin.access.relinkedToast'), color: 'success' })
+    await refresh()
+  } catch (error) {
+    toast.add({
+      title: getApiErrorMessage(error, t('admin.access.relinkErrorToast')),
+      color: 'error',
+    })
+  } finally {
+    isRelinking.value = false
   }
 }
 
@@ -464,6 +491,15 @@ const handleDelete = async () => {
 
               <template v-else-if="item.databaseId && adminIsEnvAdmin">
                 <UButton
+                  v-if="item.linked"
+                  icon="i-tabler-link"
+                  color="neutral"
+                  variant="outline"
+                  @click="itemToRelink = item"
+                >
+                  {{ t('admin.access.relink') }}
+                </UButton>
+                <UButton
                   variant="outline"
                   :loading="isTogglingId === item.id"
                   @click="toggleAccess(item)"
@@ -529,6 +565,38 @@ const handleDelete = async () => {
             >
               {{ t('admin.common.save') }}
             </UButton>
+          </div>
+        </div>
+      </template>
+    </UModal>
+
+    <UModal
+      v-if="adminIsEnvAdmin"
+      :open="itemToRelink !== null"
+      :title="t('admin.access.relinkTitle')"
+      @update:open="(open: boolean) => !open && (itemToRelink = null)"
+    >
+      <template #content>
+        <div class="p-6">
+          <h2 class="text-lg font-bold">{{ t('admin.access.relinkTitle') }}</h2>
+
+          <i18n-t
+            keypath="admin.access.relinkDescription"
+            tag="p"
+            class="text-muted mt-2 mb-6 text-sm"
+          >
+            <template #email>
+              <strong>{{ itemToRelink?.email }}</strong>
+            </template>
+          </i18n-t>
+
+          <div class="flex justify-end gap-2">
+            <UButton variant="ghost" @click="itemToRelink = null">{{
+              t('admin.common.cancel')
+            }}</UButton>
+            <UButton icon="i-tabler-link" :loading="isRelinking" @click="handleRelink">{{
+              t('admin.access.relink')
+            }}</UButton>
           </div>
         </div>
       </template>

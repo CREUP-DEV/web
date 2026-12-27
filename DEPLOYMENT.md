@@ -199,6 +199,22 @@ El panel de administración usa Google OAuth. Necesitas un proyecto de Google Cl
 4. Añade la URL de callback a **Authorized redirect URIs**: `https://creup.es/api/auth/callback/google`
 5. Copia el Client ID y el Client Secret en tu `.env` como `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
 
+### Cuentas de Google y sus accesos
+
+Cada acceso queda ligado al identificador de la cuenta de Google (`admin_access.google_sub`) la primera vez que esa cuenta entra. Desde entonces manda el identificador y no la dirección:
+
+- **Cuenta renombrada en Google:** entra igual, y Accesos pasa a mostrar la dirección nueva.
+- **Cuenta borrada y creada otra vez con la misma dirección:** no entra (`identity_conflict`) hasta que una persona de `NUXT_ADMIN_EMAILS` pulse «Volver a vincular» en Accesos.
+- **Dos cuentas que intercambian sus direcciones:** no entra ninguna. Pulsa «Volver a vincular» en las dos entradas antes de que vuelvan a entrar.
+- **Dirección nueva añadida en Accesos antes de renombrar la cuenta:** al entrar, las dos entradas se unen en la nueva. Si la nueva está desactivada, la cuenta no entra.
+- **Direcciones de `NUXT_ADMIN_EMAILS`:** entran siempre, también recreadas. Si se renombra una, hay que cambiarla también en la variable.
+
+Antes de desplegar esta versión por primera vez, comprueba que no hay usuarios unidos a dos cuentas de Google. Si los hay, no podrán entrar hasta que se vuelvan a vincular:
+
+```sql
+SELECT COUNT(*) FROM (SELECT user_id FROM accounts WHERE provider_id = 'google' GROUP BY user_id HAVING COUNT(*) > 1) d;
+```
+
 ---
 
 ## 5. Configurar NGINX con TLS
@@ -325,6 +341,8 @@ APP_SECRET=<output of: openssl rand -base64 32>
 NUXT_ADMIN_EMAILS=yourname@gmail.com
 GOOGLE_CLIENT_ID=<from Google Cloud Console>
 GOOGLE_CLIENT_SECRET=<from Google Cloud Console>
+# Optional: lets the Intranet close every session of an account (see below).
+SESSION_REVOKE_TOKEN=<output of: openssl rand -base64 32, not shared with other apps>
 
 # ── PostgreSQL ──
 POSTGRES_USER=creup
@@ -399,6 +417,17 @@ NUXT_PUBLIC_TURNSTILE_SITE_KEY=<site key>
 NUXT_UMAMI_HOST=https://umami.creup.es
 NUXT_UMAMI_ID=<your umami site id>
 ```
+
+`SESSION_REVOKE_TOKEN` abre `POST /api/internal/sessions/revoke`, con el que la Intranet cierra de golpe las sesiones de una cuenta. Sin la variable, o con menos de 32 caracteres, responde 503. La llamada va por la red de Docker (`http://web-app:3000`); NGINX responde 404 a `/api/internal/` desde fuera.
+
+```bash
+curl -X POST http://web-app:3000/api/internal/sessions/revoke \
+  -H "Authorization: Bearer $SESSION_REVOKE_TOKEN" \
+  -H 'Content-Type: application/json' \
+  -d '{"google_sub":"<identificador de Google>"}'
+```
+
+Responde `{"matched":true}` si la cuenta había entrado alguna vez y `{"matched":false}` si no.
 
 La URL pública incrustada en la imagen al compilar debe ser el origen real del sitio. `bash ./deploy.sh` pasa a `docker build` el valor `NUXT_DEPLOY_SITE_URL` si está definido en tu `.env` local; si no, usa `NUXT_SITE_URL`. Así puedes mantener `NUXT_SITE_URL=http://localhost:3000` en el entorno desde el que lanzas el build y definir `NUXT_DEPLOY_SITE_URL=https://creup.es` solo para esa fase; en el VPS, el contenedor sigue leyendo `NUXT_SITE_URL` del `.env` de producción (runtime). Esto vale para `bash ./deploy.sh --build`; la imagen que construye CI toma estos valores de las variables del repositorio en GitHub (sección 9, «Imagen construida en GitHub Actions»).
 
@@ -550,7 +579,7 @@ bash ./deploy.sh
 
 Por defecto el script no construye nada: despliega la imagen que CI publicó para el commit en el que estás (sección «Imagen construida en GitHub Actions»), y si CI aún no ha terminado, la espera. Tampoco ejecuta `pnpm verify`, porque CI ya pasó esas comprobaciones sobre ese mismo commit.
 
-Con `--build` construye la imagen en local, como antes de que existiera la de CI: para desplegar un commit que no está en `origin/main`, un árbol con cambios sin commitear o un commit anterior de un push. Mientras `pnpm verify` comprueba el árbol (lint, formato, tipos e i18n, en paralelo), el script construye la imagen en segundo plano en el Docker local, y solo la sube a GHCR cuando las dos cosas han ido bien: nada que falle la verificación llega al registro. Si `pnpm verify` ya pasó sobre ese mismo árbol (un deploy que falló en el VPS y se repite, o un verify lanzado a mano justo antes), no lo repite. Variables útiles:
+Con `--build` construye la imagen en local, como antes de que existiera la de CI: para desplegar un commit que no está en `origin/main`, un árbol con cambios sin commitear o un commit anterior de un push. Mientras `pnpm verify` comprueba el árbol (lint, formato, tipos, i18n y tests, en paralelo), el script construye la imagen en segundo plano en el Docker local, y solo la sube a GHCR cuando las dos cosas han ido bien: nada que falle la verificación llega al registro. Si `pnpm verify` ya pasó sobre ese mismo árbol (un deploy que falló en el VPS y se repite, o un verify lanzado a mano justo antes), no lo repite. Variables útiles:
 
 | Variable                      | Efecto                                                                                                   |
 | ----------------------------- | -------------------------------------------------------------------------------------------------------- |

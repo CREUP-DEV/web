@@ -5,6 +5,7 @@ import { adminAccess } from '../../../db/schema'
 import { requireEnvAdmin } from '../../../utils/auth/requireAuth'
 import { throwAdminMutationError } from '../../../utils/admin/adminErrors'
 import {
+  adminAccessPublicColumns,
   assertAdminAccessCanBeRevoked,
   getAdminAccessForUpdate,
 } from '../../../utils/admin/adminAccess'
@@ -38,7 +39,7 @@ export default defineEventHandler(async (event) => {
         .update(adminAccess)
         .set({ active: validated.active })
         .where(eq(adminAccess.id, id))
-        .returning()
+        .returning(adminAccessPublicColumns)
 
       if (!updated) {
         throw createError({

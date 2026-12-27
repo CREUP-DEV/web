@@ -565,9 +565,12 @@ If handler exceeds ~50 lines of logic, extract to `server/utils/` or `server/ser
 - `requireAuth(event)` returns the verified session inside handlers — do not re-check auth per route.
 - Session cached on `event.context.adminSession`.
 - Better Auth cookie session cache is intentionally disabled for admin auth. Admin session checks must read from the DB so revoked sessions and allowlist changes take effect immediately.
-- **Authorization**: `NUXT_ADMIN_EMAILS` env var (comma/whitespace separated) always grants access. `admin_access` DB table grants additional access at runtime.
+- **Authorization**: an account is its Google `sub`, never its address. `checkAdminIdentity` (`server/utils/admin/adminAccess.ts`) decides, in this order: the address is in `NUXT_ADMIN_EMAILS` (comma/whitespace separated, the reserve way in, always grants); an active `admin_access` row is bound to the `sub` (`google_sub`), whose shown email then follows the account (an unbound row that already has the new address decides instead: inactive it refuses, active the two merge into it, so an account never keeps a second row that lets it in); an active row has the address and no `google_sub`, and binds to it. A row bound to another account never grants by address. Always pass it `loadAdminIdentity(userId)`, never `session.user.email`; for env-only actions use `requireEnvAdmin` / `isEnvAdminCaller`.
+- `google_sub` never leaves the server: select `adminAccessPublicColumns` for responses.
+- **«Volver a vincular»** (`POST /api/admin/access/[id]/relink`, `relinkAdminAccess` in `server/utils/auth/accountSessions.ts`) is for an account deleted and created again in Google: it deletes the users of that entry through better-auth's `internalAdapter` (nothing else references `users`, and it clears their Redis sessions) and empties `google_sub`.
+- `POST /api/internal/sessions/revoke` (`{ google_sub }` → `{ matched }`) closes every session of an account for the Intranet. It is outside `/api/admin` and guarded by `assertServiceToken` (`SESSION_REVOKE_TOKEN`); NGINX answers 404 to `/api/internal/` from outside. The contract is the same in `asambleas` and `recuento`. Sessions live in Redis only: always close them through `internalAdapter`, never with SQL.
 - No email domain allowlist. Do not re-introduce domain-based checks.
-- **OAuth-time gate**: `betterAuth.databaseHooks.user.create.before`, `account.create.before`, and `session.create.before` enforce the same allowlist at OAuth callback time — non-authorized accounts are rejected before any user, account, or session row is persisted. Do not add a `callbacks: { signIn }` block; it is a NextAuth pattern silently ignored by better-auth.
+- **OAuth-time gate**: better-auth's `user.validateUserInfo` (`validateGoogleIdentity`, `server/utils/auth/googleIdentity.ts`) runs before any user, account or session is written. It refuses accounts without access (`?error=admin_access_required`) and an address another Google account holds here (`?error=identity_conflict`; a `NUXT_ADMIN_EMAILS` one is relinked on the spot instead). `databaseHooks.session.create.before` checks again what was stored. `overrideUserInfoOnSignIn` depends on that guard: never keep the first without the second. Do not add a `callbacks: { signIn }` block; it is a NextAuth pattern silently ignored by better-auth.
 
 ### Upload Handlers
 
@@ -887,4 +890,5 @@ perf: reduce admin dashboard SSR requests
 - Accessibility verified (semantic HTML, keyboard nav, `alt` text).
 - Lint passes (`pnpm lint:fix`) and the code is formatted (`pnpm format`; oxfmt).
 - i18n key parity verified (`pnpm i18n:check`).
+- Tests pass (`pnpm test`; Vitest, no Nuxt runtime, type-checked with the server code). `tests/**/*.db.test.ts` run only with `TEST_DATABASE_URL` (an empty throwaway PostgreSQL database with "test" in its name) and `TEST_REDIS_URL` (a throwaway Redis, it gets flushed); run them when touching sign-in, sessions or admin access.
 - If DB schema changed: migration generated and applied.

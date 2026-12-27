@@ -1394,7 +1394,12 @@
       "deactivatedToast": "Access deactivated",
       "updateErrorToast": "Could not update the access",
       "deletedToast": "Access deleted",
-      "deleteErrorToast": "Could not delete the access"
+      "deleteErrorToast": "Could not delete the access",
+      "relink": "Relink",
+      "relinkTitle": "Relink this access entry?",
+      "relinkDescription": "Use this if the account {email} was deleted and created again in Google. Its sessions will be closed, and the next account that signs in with that address will take over the access.",
+      "relinkedToast": "Access ready to be linked again",
+      "relinkErrorToast": "The access entry could not be relinked"
     },
     "press": {
       "viewOnWebAria": "View article on the website (opens in a new tab)",
@@ -1895,7 +1900,8 @@
       "signOut": "Sign out",
       "errorNoPermission": "You do not have permission to access this page",
       "errorAccountSignIn": "Could not complete sign-in with the selected account",
-      "errorSignInUnavailable": "Could not sign in at this time"
+      "errorSignInUnavailable": "Could not sign in at this time",
+      "errorIdentityConflict": "This address used to belong to another Google account. Ask whoever manages access to press “Relink”"
     },
     "editor": {
       "contentPlaceholder": "Write your content here...",

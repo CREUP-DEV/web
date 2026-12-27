@@ -2,6 +2,7 @@ import { createError, defineEventHandler, readBody } from 'h3'
 import { db } from '../../../db'
 import { adminAccess } from '../../../db/schema'
 import { requireEnvAdmin } from '../../../utils/auth/requireAuth'
+import { adminAccessPublicColumns } from '../../../utils/admin/adminAccess'
 import { throwAdminMutationError } from '../../../utils/admin/adminErrors'
 import { getAdminApiErrorMessage } from '../../../utils/locale/adminApiErrorMessages'
 import { validateBody } from '../../../utils/validation'
@@ -18,7 +19,7 @@ export default defineEventHandler(async (event) => {
       .insert(adminAccess)
       .values(validated)
       .onConflictDoNothing({ target: adminAccess.email })
-      .returning()
+      .returning(adminAccessPublicColumns)
 
     // onConflictDoNothing returns nothing when the row already existed
     if (!item) {

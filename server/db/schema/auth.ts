@@ -7,6 +7,9 @@ import { cuid } from './common'
 export const adminAccess = pgTable('admin_access', {
   id: text('id').primaryKey().$defaultFn(cuid),
   email: text('email').notNull().unique(),
+  // Google's `sub`, bound at the first verified sign-in. It outlives a rename; from then on
+  // `email` is only a label.
+  googleSub: text('google_sub').unique(),
   active: boolean('active').default(true).notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' })

@@ -1394,7 +1394,12 @@
       "deactivatedToast": "Acceso desactivado",
       "updateErrorToast": "No se pudo actualizar el acceso",
       "deletedToast": "Acceso eliminado",
-      "deleteErrorToast": "No se pudo eliminar el acceso"
+      "deleteErrorToast": "No se pudo eliminar el acceso",
+      "relink": "Volver a vincular",
+      "relinkTitle": "¿Volver a vincular este acceso?",
+      "relinkDescription": "Úsalo si la cuenta {email} se ha borrado y creado de nuevo en Google. Se cerrarán sus sesiones, y la próxima cuenta que entre con esa dirección se quedará con el acceso.",
+      "relinkedToast": "Acceso listo para vincularse de nuevo",
+      "relinkErrorToast": "No se pudo volver a vincular el acceso"
     },
     "press": {
       "viewOnWebAria": "Ver artículo en la web (se abre en una nueva pestaña)",
@@ -1895,7 +1900,8 @@
       "signOut": "Cerrar sesión",
       "errorNoPermission": "No tienes permiso para acceder a esta página",
       "errorAccountSignIn": "No se pudo completar el inicio de sesión con la cuenta seleccionada",
-      "errorSignInUnavailable": "No se ha podido iniciar sesión en este momento"
+      "errorSignInUnavailable": "No se ha podido iniciar sesión en este momento",
+      "errorIdentityConflict": "Esta dirección pertenecía antes a otra cuenta de Google. Pide a quien gestiona los accesos que pulse «Volver a vincular»"
     },
     "editor": {
       "contentPlaceholder": "Escribe aquí el contenido...",

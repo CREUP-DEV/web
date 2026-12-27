@@ -50,6 +50,9 @@ jobs:
       - name: Check i18n parity
         run: pnpm i18n:check
 
+      - name: Test
+        run: pnpm test
+
       # No env required: nuxt build evaluates config with fallbacks and never
       # touches the DB/Redis (the sitemap's DB-backed sources resolve at runtime,
       # and the startup config assertion is a Nitro runtime plugin, not build).

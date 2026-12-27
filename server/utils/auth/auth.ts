@@ -1,12 +1,11 @@
 import { betterAuth } from 'better-auth'
-import { APIError } from 'better-auth/api'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { eq } from 'drizzle-orm'
 import { requireConfigString, resolveAuthBaseUrl } from '~~/shared/utils/config'
 import { db } from '../../db'
 import { users, sessions, accounts, verifications } from '../../db/schema'
-import { isAdminEmailAuthorized, normalizeAdminEmail } from '../admin/adminAccess'
+import { isAdminIdentityAuthorized, loadAdminIdentity } from '../admin/adminAccess'
 import { buildRedisKey, getRedisClient } from '../cache/redis'
+import { validateGoogleIdentity } from './googleIdentity'
 
 function getAuthBaseUrl() {
   return resolveAuthBaseUrl() ?? undefined
@@ -57,18 +56,6 @@ const authSecondaryStorage = {
 
     await redis.set(storageKey, value)
   },
-}
-
-// Runs only inside Better Auth's post-authentication databaseHooks (user/account/session
-// create), i.e. after the OAuth provider has proven the caller owns this email. A caller
-// can therefore only probe their own address, so the generic FORBIDDEN does not enable
-// admin-email enumeration of others; onAPIError.errorURL also funnels every auth failure
-// to the same /admin/login redirect.
-async function assertAdminEmailCanAuthenticate(email: string | null | undefined) {
-  const normalizedEmail = email ? normalizeAdminEmail(email) : ''
-  if (!normalizedEmail || !(await isAdminEmailAuthorized(normalizedEmail))) {
-    throw new APIError('FORBIDDEN', { message: 'Acceso no autorizado.' })
-  }
 }
 
 export const auth = betterAuth({
@@ -128,6 +115,10 @@ export const auth = betterAuth({
       // Lets someone signed in to Google with an account the allowlist refuses pick the right one
       // instead of being sent back with the same account.
       prompt: 'select_account',
+      // Each sign-in refreshes the name, the photo and the address, so an account renamed in
+      // Google shows its new one. Safe only because access follows the `sub`
+      // (validateGoogleIdentity).
+      overrideUserInfoOnSignIn: true,
     },
   },
   session: {
@@ -147,37 +138,24 @@ export const auth = betterAuth({
       },
     },
   },
+  // Only admins may sign in at all, and an account is its Google `sub`.
+  // - user.validateUserInfo runs before a user is created, joined or returned to: it refuses with
+  //   `?error=identity_conflict` an address that belongs to another Google account, and with
+  //   `?error=admin_access_required` an account without access, which so leaves no row behind.
+  //   Google has already proven the caller owns the address, so nobody can probe others.
+  // - session.create.before checks again what was stored; returning `false` aborts the session.
+  // requireAuth still re-checks access on every admin request.
+  user: {
+    validateUserInfo: validateGoogleIdentity,
+  },
   databaseHooks: {
-    user: {
-      create: {
-        before: async (user) => {
-          await assertAdminEmailCanAuthenticate(user.email)
-        },
-      },
-    },
-    account: {
-      create: {
-        before: async (account) => {
-          const [userRow] = await db
-            .select({ email: users.email })
-            .from(users)
-            .where(eq(users.id, account.userId))
-            .limit(1)
-
-          await assertAdminEmailCanAuthenticate(userRow?.email)
-        },
-      },
-    },
     session: {
       create: {
         before: async (session) => {
-          const [userRow] = await db
-            .select({ email: users.email })
-            .from(users)
-            .where(eq(users.id, session.userId))
-            .limit(1)
-
-          await assertAdminEmailCanAuthenticate(userRow?.email)
+          const identity = await loadAdminIdentity(session.userId)
+          if (!identity || !(await isAdminIdentityAuthorized(identity))) {
+            return false
+          }
         },
       },
     },

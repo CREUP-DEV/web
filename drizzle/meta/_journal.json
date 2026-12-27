@@ -148,6 +148,13 @@
       "when": 1793131354954,
       "tag": "0020_featured_link_student_rights_guide",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1798333912345,
+      "tag": "0021_admin_access_google_sub",
+      "breakpoints": true
     }
   ]
 }

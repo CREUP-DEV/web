@@ -14,6 +14,7 @@
     "format:check": "oxfmt --check --threads=1",
     "typecheck": "nuxt typecheck",
     "typecheck:tsc": "vue-tsc -b --noEmit",
+    "test": "vitest run",
     "verify": "node scripts/verify.mjs",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "node ./ops/migrate.mjs",
@@ -82,9 +83,11 @@
     "esbuild": "^0.28.2",
     "eslint": "^10.16.0",
     "eslint-config-prettier": "^10.1.9",
+    "h3": "^1.15.11",
     "oxfmt": "0.81.0",
     "tsx": "^4.23.15",
     "typescript": "^6.0.3",
+    "vitest": "^5.1.2",
     "vue-tsc": "^3.4.0"
   },
   "packageManager": "pnpm@12.10.1"

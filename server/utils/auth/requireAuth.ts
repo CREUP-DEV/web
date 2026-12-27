@@ -1,12 +1,14 @@
 import type { H3Event } from 'h3'
 import { createError } from 'h3'
 import { auth } from './auth'
-import { isAdminEmailAuthorized, isEnvAdminEmail, normalizeAdminEmail } from '../admin/adminAccess'
+import { isAdminIdentityAuthorized, isEnvAdminEmail, loadAdminIdentity } from '../admin/adminAccess'
 
 export type AdminSession = Awaited<ReturnType<typeof auth.api.getSession>>
 
 export interface AdminAuthEventContext {
   adminSession?: AdminSession
+  /** The caller's address now: the one in the session may predate a rename. */
+  adminEmail?: string
 }
 
 export async function requireAuth(event: H3Event) {
@@ -30,8 +32,8 @@ export async function requireAuth(event: H3Event) {
     })
   }
 
-  const normalizedEmail = session.user.email ? normalizeAdminEmail(session.user.email) : ''
-  if (!normalizedEmail || !(await isAdminEmailAuthorized(normalizedEmail))) {
+  const identity = await loadAdminIdentity(session.user.id)
+  if (!identity || !(await isAdminIdentityAuthorized(identity))) {
     throw createError({
       statusCode: 403,
       message: 'Acceso no autorizado',
@@ -39,15 +41,21 @@ export async function requireAuth(event: H3Event) {
   }
 
   context.adminSession = session
+  context.adminEmail = identity.email
 
   return session
 }
 
+/** Whether the caller, already let in by `requireAuth`, is in NUXT_ADMIN_EMAILS. */
+export function isEnvAdminCaller(event: H3Event) {
+  const { adminEmail } = event.context as AdminAuthEventContext
+  return Boolean(adminEmail && isEnvAdminEmail(adminEmail))
+}
+
 export async function requireEnvAdmin(event: H3Event) {
   const session = await requireAuth(event)
-  const normalizedEmail = session.user.email ? normalizeAdminEmail(session.user.email) : ''
 
-  if (!normalizedEmail || !isEnvAdminEmail(normalizedEmail)) {
+  if (!isEnvAdminCaller(event)) {
     throw createError({
       statusCode: 403,
       message: 'Acceso reservado a administradores definidos en el entorno',

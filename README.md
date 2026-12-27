@@ -142,6 +142,7 @@ En resumen:
 | `pnpm lint` / `pnpm lint:fix`       | Lint                                                     |
 | `pnpm format` / `pnpm format:check` | Formatea con oxfmt / comprueba el formato                |
 | `pnpm i18n:check`                   | Verifica paridad de claves de cada idioma vs `es.json`   |
+| `pnpm test`                         | Tests (Vitest)                                           |
 | `pnpm i18n:audit-identical`         | Detecta valores idénticos a `es.json` (por defecto `en`) |
 | `pnpm db:generate`                  | Genera migración tras cambios en el esquema              |
 | `pnpm db:migrate`                   | Aplica migraciones pendientes                            |

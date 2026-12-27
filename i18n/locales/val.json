@@ -1394,7 +1394,12 @@
       "deactivatedToast": "Accés desactivat",
       "updateErrorToast": "No s'ha pogut actualitzar l'accés",
       "deletedToast": "Accés eliminat",
-      "deleteErrorToast": "No s'ha pogut eliminar l'accés"
+      "deleteErrorToast": "No s'ha pogut eliminar l'accés",
+      "relink": "Torna a vincular",
+      "relinkTitle": "Vols tornar a vincular este accés?",
+      "relinkDescription": "Fes-ho servir si el compte {email} s'ha esborrat i s'ha tornat a crear en Google. Es tancaran les seues sessions, i el pròxim compte que entre amb esta adreça es quedarà amb l'accés.",
+      "relinkedToast": "Accés a punt per a tornar-se a vincular",
+      "relinkErrorToast": "No s'ha pogut tornar a vincular l'accés"
     },
     "press": {
       "viewOnWebAria": "Vore l'article a la web (s'obri en una pestanya nova)",
@@ -1895,7 +1900,8 @@
       "signOut": "Tanca la sessió",
       "errorNoPermission": "No tens permís per accedir a esta pàgina",
       "errorAccountSignIn": "No s'ha pogut completar l'inici de sessió amb el compte seleccionat",
-      "errorSignInUnavailable": "No s'ha pogut iniciar la sessió en este moment"
+      "errorSignInUnavailable": "No s'ha pogut iniciar la sessió en este moment",
+      "errorIdentityConflict": "Esta adreça pertanyia abans a un altre compte de Google. Demana a qui gestiona els accessos que prema «Torna a vincular»"
     },
     "editor": {
       "contentPlaceholder": "Escriu ací el contingut...",

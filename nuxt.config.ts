@@ -495,6 +495,8 @@ export default defineNuxtConfig({
   },
 
   nitro: {
+    // The tests exercise server code, so they are type-checked with it.
+    typescript: { tsConfig: { include: ['../tests/**/*'] } },
     // Disabled: pre-compressing public assets broke PDF serving under public/.
     // gzip is handled at the edge by NGINX (gzip on + configured types).
     compressPublicAssets: false,

@@ -1394,7 +1394,12 @@
       "deactivatedToast": "Sarbidea desaktibatu da",
       "updateErrorToast": "Ezin izan da sarbidea eguneratu",
       "deletedToast": "Sarbidea ezabatu da",
-      "deleteErrorToast": "Ezin izan da sarbidea ezabatu"
+      "deleteErrorToast": "Ezin izan da sarbidea ezabatu",
+      "relink": "Lotu berriro",
+      "relinkTitle": "Sarbide hau berriro lotu nahi duzu?",
+      "relinkDescription": "Erabili {email} kontua Google-n ezabatu eta berriro sortu bada. Haren saioak itxiko dira, eta helbide horrekin sartzen den hurrengo kontuak hartuko du sarbidea.",
+      "relinkedToast": "Sarbidea berriro lotzeko prest dago",
+      "relinkErrorToast": "Ezin izan da sarbidea berriro lotu"
     },
     "press": {
       "viewOnWebAria": "Ikusi artikulua webean (fitxa berri batean irekitzen da)",
@@ -1895,7 +1900,8 @@
       "signOut": "Itxi saioa",
       "errorNoPermission": "Ez duzu orri honetara sartzeko baimenik",
       "errorAccountSignIn": "Ezin izan da hautatutako kontuarekin saio-hasiera osatu",
-      "errorSignInUnavailable": "Ezin izan da saioa hasi une honetan"
+      "errorSignInUnavailable": "Ezin izan da saioa hasi une honetan",
+      "errorIdentityConflict": "Helbide hau lehen Google-ko beste kontu batena zen. Eskatu sarbideak kudeatzen dituenari «Lotu berriro» sakatzeko"
     },
     "editor": {
       "contentPlaceholder": "Idatzi hemen edukia...",
