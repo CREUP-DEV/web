@@ -29,8 +29,13 @@ type ParentNode = {
 type ChildNode = {
   firstChild?: ChildNode | null
 }
+type RichTextNode = {
+  childNodes: Iterable<RichTextNode>
+  nodeType: number
+  removeChild: (child: RichTextNode) => void
+}
 type RichTextDocument = {
-  body: {
+  body: RichTextNode & {
     innerHTML: string
     textContent: string | null
     querySelectorAll: (selector: string) => Iterable<unknown>
@@ -202,6 +207,31 @@ const blockRichTextTags = new Set([
   'section',
 ])
 
+const ELEMENT_NODE = 1
+const TEXT_NODE = 3
+
+/**
+ * Removes every node that is neither an element nor text: comments, CDATA sections, processing
+ * instructions and doctypes. None of them shows anything, and they are written back verbatim, so
+ * their content skips the allowlist. Server and browser also disagree on where they end: linkedom
+ * reads `<!-- x --!><img onerror=…>-->` as one comment, while a browser closes it at `--!>` and
+ * creates the image.
+ */
+const removeNonContentNodes = (root: RichTextNode) => {
+  const pending = [root]
+
+  for (let node = pending.pop(); node; node = pending.pop()) {
+    // Snapshot first: removing a child mutates the live list being iterated.
+    for (const child of Array.from(node.childNodes)) {
+      if (child.nodeType === ELEMENT_NODE) {
+        pending.push(child)
+      } else if (child.nodeType !== TEXT_NODE) {
+        node.removeChild(child)
+      }
+    }
+  }
+}
+
 /**
  * Enforces the tag and attribute allowlist directly on the parsed document.
  *
@@ -249,8 +279,8 @@ const enforceAllowedTags = (document: RichTextDocument, allowedTags: string[]) =
 }
 
 /**
- * Single sanitization pipeline shared by every allowlist: the tag/attribute allowlist, then the
- * `b`/`i` normalization and anchor hardening. Only the set of allowed tags varies between callers.
+ * Single sanitization pipeline shared by every allowlist: comments and other hidden nodes out, the
+ * tag/attribute allowlist, then the `b`/`i` normalization and anchor hardening. Only the set of allowed tags varies between callers.
  */
 const sanitizeHtmlWithAllowedTags = (value: string | null | undefined, allowedTags: string[]) => {
   const normalized = String(value ?? '').trim()
@@ -269,6 +299,7 @@ const sanitizeHtmlWithAllowedTags = (value: string | null | undefined, allowedTa
 
   const { document } = parseRichTextDocument(sanitizedSource)
 
+  removeNonContentNodes(document.body)
   enforceAllowedTags(document, allowedTags)
 
   for (const boldElement of Array.from(document.body.querySelectorAll('b')) as RichTextElement[]) {

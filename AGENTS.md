@@ -353,6 +353,12 @@ Public CMS content (press, home, tags, equality, financial reports, about, activ
 - Creating an item whose title and month match an existing one answers 409 with `data.code === 'possibleDuplicate'` (`shared/utils/possibleDuplicate.ts`); the create page confirms and resends with `confirmDuplicate: true`.
 - Newsletter click redirects resolve the item's current URL at click time instead of the path frozen in the snapshot.
 
+### Newsletter Subscriber Privacy (`server/utils/newsletter/newsletterErasure.ts`)
+
+- Unsubscribing through the email link erases the address, IP and browser: the row keeps `erased:<id>` as its email (campaign totals and repeated one-click requests need the row) and every subscription event keeps a keyed hash of the address. Deleting a subscriber hashes the events and removes the row. Any new way of unsubscribing or deleting goes through these functions, inside its transaction.
+- An administrator's "deactivate" and the bounce rule keep the address, so they can be undone.
+- `age_confirmed` is only true when the person was asked. No form asks today: never set it to true.
+
 ### Newsletter Campaign Delivery (`server/services/newsletterCampaignDelivery*.ts`)
 
 The only delivery pipeline; the PDF-edition one was removed. Lease/batch/heartbeat shape, plus the

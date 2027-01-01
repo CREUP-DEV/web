@@ -96,7 +96,8 @@ export default defineEventHandler(async (event) => {
           .update(newsletterSubscribers)
           .set({
             active: false,
-            ageConfirmed: true,
+            // The form does not ask for the age: an older row may still claim it.
+            ageConfirmed: false,
             confirmTokenExpiresAt,
             confirmedAt: existing.confirmedAt ?? null,
             consentIp: consentEvidence.consentIp,
@@ -135,7 +136,6 @@ export default defineEventHandler(async (event) => {
           .values({
             ...consentEvidence,
             active: false,
-            ageConfirmed: true,
             confirmTokenExpiresAt,
             confirmedAt: null,
             consentSource: NEWSLETTER_CONSENT_SOURCES.webForm,

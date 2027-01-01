@@ -25,7 +25,6 @@ function buildSubscriberUpdateValues(
 
     return {
       active: true,
-      ageConfirmed: true,
       confirmedAt: isReactivation ? now : (existing.confirmedAt ?? now),
       consentIp: isReactivation ? null : existing.consentIp,
       consentSource: isReactivation
@@ -46,7 +45,6 @@ function buildSubscriberUpdateValues(
 
   return {
     active: false,
-    ageConfirmed: true,
     email,
     confirmToken: null,
     confirmTokenExpiresAt: null,

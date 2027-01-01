@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { getApiErrorMessage } from '~~/shared/utils/apiError'
+import { isErasedNewsletterAddress } from '~~/shared/utils/newsletterValidation'
 
 definePageMeta({
   layout: 'admin',
@@ -118,6 +119,12 @@ async function handleAdd() {
     isAdding.value = false
   }
 }
+
+// The address of someone who unsubscribed is erased: there is nothing to show or to reactivate.
+const addressLabel = (item: Subscriber) =>
+  isErasedNewsletterAddress(item.email)
+    ? t('admin.newsletter.subscribers.erasedAddress')
+    : item.email
 
 // Toggle active
 async function toggleActive(item: Subscriber) {
@@ -286,7 +293,7 @@ function formatDate(iso: string) {
           class="bg-default ring-default flex items-center gap-4 rounded-lg px-4 py-3 ring-1"
         >
           <div class="flex-1 overflow-hidden">
-            <p class="truncate font-medium">{{ item.email }}</p>
+            <p class="truncate font-medium">{{ addressLabel(item) }}</p>
             <p class="text-muted text-xs">
               {{
                 t('admin.newsletter.subscribers.subscribedOn', {
@@ -311,6 +318,7 @@ function formatDate(iso: string) {
           </span>
           <div class="flex gap-1">
             <UTooltip
+              v-if="!isErasedNewsletterAddress(item.email)"
               :text="
                 item.active
                   ? t('admin.newsletter.subscribers.deactivate')
@@ -396,7 +404,7 @@ function formatDate(iso: string) {
           </div>
           <p class="text-muted mb-6">
             {{ t('admin.newsletter.subscribers.deleteConfirmPrefix') }}
-            <strong>{{ itemToDelete?.email }}</strong
+            <strong>{{ itemToDelete ? addressLabel(itemToDelete) : '' }}</strong
             >{{ t('admin.newsletter.subscribers.deleteConfirmSuffix') }}
           </p>
           <div class="flex justify-end gap-2">

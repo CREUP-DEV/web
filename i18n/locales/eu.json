@@ -1545,6 +1545,7 @@
         "addSubscriber": "Gehitu harpideduna",
         "subscribedOn": "{date} harpidetua",
         "unsubscribedOn": "{date} baja",
+        "erasedAddress": "Helbidea ezabatuta bajaren ondoren",
         "deactivate": "Desaktibatu",
         "reactivate": "Berraktibatu",
         "paginationAria": "Harpidedunen orrikatzea",

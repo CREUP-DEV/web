@@ -5,6 +5,7 @@ import { newsletterSubscribers } from '../../../../db/schema'
 import { throwAdminMutationError } from '../../../../utils/admin/adminErrors'
 import { getAdminApiErrorMessage } from '../../../../utils/locale/adminApiErrorMessages'
 import { idRouteParamSchema, validateRouteParams } from '../../../../utils/validation'
+import { deleteNewsletterSubscriber } from '../../../../utils/newsletter/newsletterErasure'
 import {
   NEWSLETTER_CONSENT_SOURCES,
   NEWSLETTER_SUBSCRIPTION_EVENT_TYPES,
@@ -34,7 +35,7 @@ export default defineEventHandler(async (event) => {
         tx
       )
 
-      await tx.delete(newsletterSubscribers).where(eq(newsletterSubscribers.id, id))
+      await deleteNewsletterSubscriber(tx, existing)
     })
 
     return { data: { success: true } }

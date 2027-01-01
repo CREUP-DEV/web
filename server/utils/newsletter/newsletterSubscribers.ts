@@ -62,7 +62,6 @@ export interface NewsletterSubscriptionEventInput {
 
 export function getNewsletterConsentEvidence(event: H3Event) {
   return {
-    ageConfirmed: true,
     consentIp: getClientIp(event),
     consentSource: NEWSLETTER_CONSENT_SOURCES.webForm,
     consentTextVersion: NEWSLETTER_CONSENT_TEXT_VERSION,
@@ -70,7 +69,7 @@ export function getNewsletterConsentEvidence(event: H3Event) {
   }
 }
 
-function getNewsletterTokenSecret() {
+export function getNewsletterTokenSecret() {
   const tokenSecret =
     getOptionalConfigString(process.env.NEWSLETTER_TOKEN_SECRET) ??
     getOptionalConfigString(process.env.APP_SECRET)

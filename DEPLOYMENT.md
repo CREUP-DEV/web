@@ -195,8 +195,8 @@ El panel de administración usa Google OAuth. Necesitas un proyecto de Google Cl
 
 1. Ve a [console.cloud.google.com](https://console.cloud.google.com) → APIs y servicios → Credenciales.
 2. Crea un **OAuth 2.0 Client ID** (aplicación web).
-3. Añade tu dominio de producción a **Authorized JavaScript origins**: `https://creup.es`
-4. Añade la URL de callback a **Authorized redirect URIs**: `https://creup.es/api/auth/callback/google`
+3. Añade tu dominio de producción a **Authorized JavaScript origins**: `https://www.creup.es`
+4. Añade la URL de callback a **Authorized redirect URIs**: `https://www.creup.es/api/auth/callback/google`
 5. Copia el Client ID y el Client Secret en tu `.env` como `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET`.
 
 ### Cuentas de Google y sus accesos
@@ -334,7 +334,8 @@ nano .env
 # ── Application ──
 # Site origin — all server-side URL generation and auth use this.
 # docker-compose.production.example.yml injects NUXT_SITE_URL from this.
-NUXT_SITE_URL=https://creup.es
+# Use the canonical origin, the one that answers without redirecting.
+NUXT_SITE_URL=https://www.creup.es
 APP_SECRET=<output of: openssl rand -base64 32>
 
 # ── Admin access ──
@@ -429,7 +430,9 @@ curl -X POST http://web-app:3000/api/internal/sessions/revoke \
 
 Responde `{"matched":true}` si la cuenta había entrado alguna vez y `{"matched":false}` si no.
 
-La URL pública incrustada en la imagen al compilar debe ser el origen real del sitio. `bash ./deploy.sh` pasa a `docker build` el valor `NUXT_DEPLOY_SITE_URL` si está definido en tu `.env` local; si no, usa `NUXT_SITE_URL`. Así puedes mantener `NUXT_SITE_URL=http://localhost:3000` en el entorno desde el que lanzas el build y definir `NUXT_DEPLOY_SITE_URL=https://creup.es` solo para esa fase; en el VPS, el contenedor sigue leyendo `NUXT_SITE_URL` del `.env` de producción (runtime). Esto vale para `bash ./deploy.sh --build`; la imagen que construye CI toma estos valores de las variables del repositorio en GitHub (sección 9, «Imagen construida en GitHub Actions»).
+La URL pública incrustada en la imagen al compilar debe ser el origen real del sitio. `bash ./deploy.sh` pasa a `docker build` el valor `NUXT_DEPLOY_SITE_URL` si está definido en tu `.env` local; si no, usa `NUXT_SITE_URL`. Así puedes mantener `NUXT_SITE_URL=http://localhost:3000` en el entorno desde el que lanzas el build y definir `NUXT_DEPLOY_SITE_URL=https://www.creup.es` solo para esa fase; en el VPS, el contenedor sigue leyendo `NUXT_SITE_URL` del `.env` de producción (runtime). Esto vale para `bash ./deploy.sh --build`; la imagen que construye CI toma estos valores de las variables del repositorio en GitHub (sección 9, «Imagen construida en GitHub Actions»).
+
+Usa siempre el origen canónico, el que responde sin redirigir (`https://www.creup.es`). De ese valor salen `canonical`, `hreflang`, `og:url` y `og:image`, y queda grabado en la imagen: `NUXT_SITE_URL` no lo cambia al arrancar. Para corregirlo hay que construir otra imagen, con otra etiqueta, porque CI no sobrescribe las que ya existen.
 
 `deploy.sh` exige que `NUXT_SITE_URL` esté definido en el `.env` que carga (aunque sea `http://localhost:3000` en tu portátil). Si usas Umami, `NUXT_UMAMI_HOST` y `NUXT_UMAMI_ID` también deben estar presentes durante `docker build` o `bash ./deploy.sh`, no solo al arrancar el contenedor. El módulo `nuxt-umami` y la CSP de Nuxt se resuelven en compilación.
 
@@ -617,7 +620,7 @@ La imagen de CI sale del checkout, no de tu disco: lo que esté en `.gitignore` 
 
 Configuración en GitHub, una sola vez:
 
-- Variables del repositorio (Settings → Secrets and variables → Actions → Variables), con los mismos valores que tu `.env` local: `NUXT_UMAMI_HOST` y `NUXT_UMAMI_ID`, y `NUXT_DEPLOY_SITE_URL` si el origen público no es `https://creup.es`. Son valores públicos (la página los manda a cada visitante). Sin las de Umami la imagen sale sin analítica.
+- Variables del repositorio (Settings → Secrets and variables → Actions → Variables), con los mismos valores que tu `.env` local: `NUXT_UMAMI_HOST` y `NUXT_UMAMI_ID`, y `NUXT_DEPLOY_SITE_URL` con el origen canónico (`https://www.creup.es`, que es también el valor si falta la variable). Son valores públicos (la página los manda a cada visitante). Sin las de Umami la imagen sale sin analítica.
 - En el paquete `ghcr.io/creup-dev/web` (Package settings → Manage Actions access), el repositorio `CREUP-DEV/web` con rol `Write`. Si no, el push con el `GITHUB_TOKEN` del job falla.
 
 ### Rollback
@@ -858,8 +861,8 @@ Si NGINX corre en otro host, añade su IP o rango a `NUXT_TRUSTED_PROXY_CIDRS`.
 
 Comprueba que:
 
-1. `NUXT_SITE_URL` coincide exactamente con el origen en el navegador (`https://creup.es`).
-2. La URL de callback `https://creup.es/api/auth/callback/google` está en la lista de Authorized redirect URIs de Google.
+1. `NUXT_SITE_URL` coincide exactamente con el origen en el navegador (`https://www.creup.es`).
+2. La URL de callback `https://www.creup.es/api/auth/callback/google` está en la lista de Authorized redirect URIs de Google.
 3. `GOOGLE_CLIENT_ID` y `GOOGLE_CLIENT_SECRET` son correctos.
 
 ### Una campaña de newsletter no llega a los suscriptores

@@ -8,6 +8,15 @@ export const NEWSLETTER_FIELD_LIMITS = {
   turnstileTokenMax: 2048,
 } as const
 
+/**
+ * Marks what replaces the address of someone who unsubscribed or was deleted. No valid address
+ * holds a colon there, so it never matches one nor passes the forms' validation.
+ */
+export const ERASED_NEWSLETTER_ADDRESS_PREFIX = 'erased:'
+
+export const isErasedNewsletterAddress = (email: string) =>
+  email.startsWith(ERASED_NEWSLETTER_ADDRESS_PREFIX)
+
 export function isValidNewsletterEmail(value?: string | null) {
   return z.string().trim().email().max(NEWSLETTER_FIELD_LIMITS.emailMax).safeParse(value).success
 }

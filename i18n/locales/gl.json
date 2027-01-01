@@ -1545,6 +1545,7 @@
         "addSubscriber": "Engadir subscritor",
         "subscribedOn": "Subscrito {date}",
         "unsubscribedOn": "Baixa {date}",
+        "erasedAddress": "Correo borrado tras a baixa",
         "deactivate": "Desactivar",
         "reactivate": "Reactivar",
         "paginationAria": "Paxinación de subscritores",

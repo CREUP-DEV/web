@@ -1,6 +1,7 @@
 import { and, eq, sql } from 'drizzle-orm'
 import { db } from '../../db'
 import { newsletterCampaigns, newsletterSubscribers } from '../../db/schema'
+import { eraseUnsubscribedAddress } from './newsletterErasure'
 import {
   NEWSLETTER_CONSENT_SOURCES,
   NEWSLETTER_SUBSCRIPTION_EVENT_TYPES,
@@ -167,6 +168,10 @@ export async function performNewsletterUnsubscribeAction(
           .where(eq(newsletterCampaigns.id, attribution.campaignId))
       }
     }
+
+    // Also when the row was already inactive (deactivated by an administrator or after bounces):
+    // whoever holds the link asked to leave.
+    await eraseUnsubscribedAddress(tx, subscriber)
   })
 
   return { status: 'unsubscribed', success: true }

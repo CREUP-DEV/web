@@ -25,7 +25,6 @@ function buildAdminSubscriberUpdateValues(
 
     return {
       active: true,
-      ageConfirmed: true,
       confirmedAt: isReactivation ? now : (existing?.confirmedAt ?? now),
       consentIp: isReactivation ? null : existing?.consentIp,
       consentSource: isReactivation
@@ -46,7 +45,6 @@ function buildAdminSubscriberUpdateValues(
 
   return {
     active: false,
-    ageConfirmed: true,
     email,
     confirmToken: null,
     confirmTokenExpiresAt: null,
@@ -100,10 +98,7 @@ export default defineEventHandler(async (event) => {
 
       const [created] = await tx
         .insert(newsletterSubscribers)
-        .values({
-          ...buildAdminSubscriberUpdateValues(null, email, validated.active),
-          ageConfirmed: true,
-        })
+        .values(buildAdminSubscriberUpdateValues(null, email, validated.active))
         .returning()
 
       if (!created) {

@@ -1545,6 +1545,7 @@
         "addSubscriber": "Add subscriber",
         "subscribedOn": "Subscribed {date}",
         "unsubscribedOn": "Unsubscribed {date}",
+        "erasedAddress": "Address erased after unsubscribing",
         "deactivate": "Deactivate",
         "reactivate": "Reactivate",
         "paginationAria": "Subscribers pagination",

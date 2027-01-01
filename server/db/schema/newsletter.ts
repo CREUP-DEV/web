@@ -8,6 +8,7 @@ export const newsletterSubscribers = pgTable(
   'newsletter_subscribers',
   {
     id: text('id').primaryKey().$defaultFn(cuid),
+    /** The address, or `erased:<id>` once the person unsubscribed (newsletterErasure.ts). */
     email: text('email').notNull().unique(),
     active: boolean('active').default(false).notNull(),
     subscribedAt: timestamp('subscribed_at', { withTimezone: true, mode: 'date' })
@@ -37,6 +38,7 @@ export const newsletterSubscribers = pgTable(
     consentUserAgent: text('consent_user_agent'),
     consentSource: text('consent_source').default('web_form').notNull(),
     consentTextVersion: text('consent_text_version').notNull(),
+    /** Only true when the person was asked. No form asks today, so new rows keep false. */
     ageConfirmed: boolean('age_confirmed').default(false).notNull(),
     locale: text('locale'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
@@ -68,6 +70,7 @@ export const newsletterSubscriptionEvents = pgTable(
     subscriberId: text('subscriber_id').references(() => newsletterSubscribers.id, {
       onDelete: 'set null',
     }),
+    /** The address, or its keyed hash once the person unsubscribed or was deleted. */
     email: text('email').notNull(),
     eventType: text('event_type').notNull(),
     eventSource: text('event_source').notNull(),

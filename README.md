@@ -121,7 +121,7 @@ En resumen:
 - **Opcionales según funcionalidad:** `NUXT_EXTERNAL_ASSET_BASE_URL`, `NUXT_SMTP_FROM_EMAIL`, `NUXT_SMTP_TO_EMAIL`, `NUXT_SMTP_PRESS_EMAIL`, `NUXT_EXTERNAL_ASSET_PROXY_*`, `NUXT_EXTERNAL_API_CACHE_*`, `NUXT_TURNSTILE_*`, `NUXT_UMAMI_*`, `NUXT_TRUSTED_PROXY_CIDRS`
 - **Solo en local (compose):** `POSTGRES_USER/PASSWORD/DB/PORT`, `REDIS_PORT`, `ADMINER_PORT`, `MAILPIT_SMTP_PORT`, `MAILPIT_WEB_PORT`
 
-`DATABASE_URL` va sin prefijo `NUXT_` porque se lee con `process.env` directamente. Cambiar de dominio no requiere reconstruir la imagen; basta con actualizar `NUXT_SITE_URL` y recrear el contenedor.
+`DATABASE_URL` va sin prefijo `NUXT_` porque se lee con `process.env` directamente. Cambiar de dominio exige reconstruir la imagen con el origen nuevo (`NUXT_DEPLOY_SITE_URL`), porque las URL canónicas quedan grabadas al compilar, y actualizar `NUXT_SITE_URL` en el servidor.
 
 ### Notas de producción
 

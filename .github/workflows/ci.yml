@@ -89,11 +89,12 @@ jobs:
 
       # Baked into the bundle at build time (Dockerfile ARGs), as deploy.sh passes them from the
       # local .env: repository variables, public values (the page sends them to every visitor).
-      # Without the two Umami ones the image has no analytics.
+      # Without the two Umami ones the image has no analytics. The site URL is the canonical origin,
+      # the one that answers without redirecting: canonicals, hreflang and og:url come from it.
       - name: Image tag and build settings
         id: meta
         env:
-          SITE_URL: ${{ vars.NUXT_DEPLOY_SITE_URL || 'https://creup.es' }}
+          SITE_URL: ${{ vars.NUXT_DEPLOY_SITE_URL || 'https://www.creup.es' }}
         run: |
           case "$SITE_URL" in
             https://*) ;;

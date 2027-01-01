@@ -490,6 +490,8 @@ export default defineNuxtConfig({
     adminEmails: process.env.NUXT_ADMIN_EMAILS,
     public: {
       turnstileSiteKey: process.env.NUXT_PUBLIC_TURNSTILE_SITE_KEY,
+      // Fixed at build time, and the canonicals use it: NUXT_SITE_URL at run time does not change it
+      // (NUXT_PUBLIC_SITE_URL would).
       siteUrl: siteUrl,
     },
   },

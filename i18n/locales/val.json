@@ -1545,6 +1545,7 @@
         "addSubscriber": "Afig subscriptor",
         "subscribedOn": "Subscrit {date}",
         "unsubscribedOn": "Baixa {date}",
+        "erasedAddress": "Correu esborrat després de la baixa",
         "deactivate": "Desactiva",
         "reactivate": "Reactiva",
         "paginationAria": "Paginació de subscriptors",
